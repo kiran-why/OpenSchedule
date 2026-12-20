@@ -24,6 +24,7 @@ import org.example.rsreuwidget.terminal.open_terminal
 import org.example.rsreuwidget.themes.ScheduleTheme
 import org.example.rsreuwidget.themes.SoftpawBackground
 import org.example.rsreuwidget.themes.ShhwareBackground
+import org.example.rsreuwidget.themes.CenterCropBackground
 import org.example.rsreuwidget.themes.SceneBackground
 import org.example.rsreuwidget.themes.shhware_eyes_enabled
 import org.example.rsreuwidget.themes.shhware_web_enabled
@@ -31,8 +32,14 @@ import org.example.rsreuwidget.themes.schedule_theme
 import org.example.rsreuwidget.themes.theme_choices
 
 internal fun MainActivity.theme_background_drawable(for_menu: Boolean = false): Drawable {
-	if (!background_enabled(this)) return ColorDrawable(palette.background)
+	if (!background_enabled(this, palette)) return ColorDrawable(palette.background)
 	org.example.rsreuwidget.themes.custom_background(this, palette.background_image, palette.background)?.let { return it }
+	palette.artwork?.let { art ->
+		val wide = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+		val resource = if (wide) art.widget else art.backdrop
+		val image = getDrawable(resource) as android.graphics.drawable.BitmapDrawable
+		return CenterCropBackground(image.bitmap, palette.background)
+	}
 	return when {
 		palette == ScheduleTheme.SOFTPAW -> SoftpawBackground(this)
 		palette == ScheduleTheme.SHHWARE -> ShhwareBackground(this,
@@ -45,10 +52,14 @@ internal fun MainActivity.theme_background_drawable(for_menu: Boolean = false): 
 @Suppress("DEPRECATION")
 internal fun MainActivity.apply_palette() {
 	palette = schedule_theme(this)
+	interface_font = fonts.load(fonts.saved(palette))
 	root.setBackgroundColor(palette.background)
 	desert_cactus.visibility = if (palette == ScheduleTheme.DESERT && background_enabled(this)) View.VISIBLE else View.GONE
-	val custom_image = if (background_enabled(this)) org.example.rsreuwidget.themes.custom_background(this, palette.background_image, palette.background) else null
-	if (custom_image != null) {
+	val custom_image = if (background_enabled(this, palette)) org.example.rsreuwidget.themes.custom_background(this, palette.background_image, palette.background) else null
+	if (palette.artwork != null) {
+		root.background = theme_background_drawable()
+		scroll.setBackgroundColor(Color.TRANSPARENT)
+	} else if (custom_image != null) {
 		root.background = custom_image
 		scroll.setBackgroundColor(Color.TRANSPARENT)
 	} else if (palette == ScheduleTheme.SOFTPAW && background_enabled(this)) scroll.background = SoftpawBackground(this)
@@ -127,19 +138,20 @@ internal fun MainActivity.update_shhware_web_overlay() {
 
 
 
-internal fun MainActivity.theme_dropdown(initial: String, on_select: (String) -> Unit): TextView {
+internal fun MainActivity.theme_dropdown(initial: String, on_select: (String, ScheduleTheme) -> Unit): TextView {
 	var selected = initial
-	fun selected_label(): String = theme_choices(this).firstOrNull { it.first == selected }?.second?.label
-		?: ScheduleTheme.SHHWARE.label
-	val field = dropdown_field(selected_label())
+	fun selected_palette() = theme_choices(this).firstOrNull { it.first == selected }?.second
+		?: ScheduleTheme.SHHWARE
+	val field = dropdown_field(selected_palette().label)
 	fun select(id: String) {
 		selected = id
-		field.text = action_label("${selected_label()}  ${collapse_marker(this, false)}")
-		on_select(id)
+		val theme = selected_palette()
+		field.text = action_label("${theme.label}  ${collapse_marker(this, false)}")
+		on_select(id, theme)
 	}
 	field.setOnClickListener {
 		val choices = theme_choices(this)
-		val primary_ids = listOf("SHHWARE", "SOFTPAW", "RSREU")
+		val primary_ids = listOf("LAIN", "ATHEISM", "NOCTIFLORA", "HIGAN", "SHHWARE", "SOFTPAW", "RSREU")
 		val primary = primary_ids.mapNotNull { id -> choices.firstOrNull { it.first == id } }
 		val other = choices.filter { it.first !in primary_ids }
 		val dialog = Dialog(this)
@@ -153,7 +165,7 @@ internal fun MainActivity.theme_dropdown(initial: String, on_select: (String) ->
 		}
 		fun add_action(parent: LinearLayout, label: String, active: Boolean = false, action: () -> Unit): TextView {
 			val button = command(label, active = active, action = action).apply {
-				gravity = Gravity.START or Gravity.CENTER_VERTICAL
+				gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
 				setPadding(dp(12), paddingTop, dp(12), paddingBottom)
 				if (active) setTypeface(display_font, Typeface.BOLD)
 			}
@@ -166,7 +178,7 @@ internal fun MainActivity.theme_dropdown(initial: String, on_select: (String) ->
 				dialog.dismiss()
 				select(choice.first)
 			}.apply {
-				gravity = Gravity.START or Gravity.CENTER_VERTICAL
+				gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
 				setPadding(dp(12), paddingTop, dp(12), paddingBottom)
 				setTextColor(if (choice.first == selected) palette.primary else muted)
 			}

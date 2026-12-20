@@ -24,7 +24,8 @@ internal fun tr(context: Context, english: String, russian: String, french: Stri
 
 
 
-internal fun display_type(context: Context, type: String): String = when (type) {
+internal fun display_type(context: Context, type: String): String = when (org.example.rsreuwidget.schedule.lesson_kind(type)) {
+	"CREDIT" -> tr(context, "Credit", "Зачёт", "Validation")
 	"MAKEUP" -> tr(context, "Make-up", "Отработка", "Rattrapage")
 	"LECTURE" -> tr(context, "Lecture", "Лекция", "Cours magistral")
 	"LAB" -> tr(context, "Lab", "Лабораторная", "TP")

@@ -10,7 +10,6 @@ import android.text.InputType
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import org.example.rsreuwidget.MainActivity
@@ -21,7 +20,6 @@ import org.example.rsreuwidget.schedule.today
 import org.example.rsreuwidget.settings.tr
 import org.example.rsreuwidget.settings.preferences
 import java.time.DayOfWeek
-import java.time.LocalDate
 import java.util.UUID
 
 internal fun MainActivity.makeup_dialog(title: String, full_screen: Boolean = false): Pair<Dialog, LinearLayout> {
@@ -93,21 +91,22 @@ internal fun MainActivity.rename_makeup_subject(subjects: List<MakeupSubject>, s
 
 
 
-internal fun MainActivity.edit_makeup_slot(subjects: List<MakeupSubject>, subject: MakeupSubject?, slot: MakeupSlot?) {
+internal fun MainActivity.edit_makeup_slot(subjects: List<MakeupSubject>, subject: MakeupSubject?, slot: MakeupSlot?,
+	lesson: org.example.rsreuwidget.schedule.Lesson? = null, lesson_number: Int? = null) {
 	val (dialog, panel) = makeup_dialog(when {
 		subject == null -> tr(this, "Add subject", "Добавить предмет", "Ajouter une matière")
 		slot == null -> tr(this, "Add session", "Добавить отработку", "Ajouter un rattrapage")
 		else -> tr(this, "Edit session", "Изменить отработку", "Modifier le rattrapage")
 	})
 	val suggestions = makeup_suggestions(subjects)
-	val title = if (subject == null) add_makeup_input(panel, tr(this, "Subject", "Предмет", "Matière"), "", suggestions.subjects) else null
+	val title = if (subject == null) add_makeup_input(panel, tr(this, "Subject", "Предмет", "Matière"), lesson?.title.orEmpty(), suggestions.subjects) else null
 	if (subject != null) panel.addView(text(subject.title, 15f))
 	val previous = slot ?: subject?.slots?.lastOrNull()
-	val teacher = add_makeup_input(panel, tr(this, "Teacher", "Преподаватель", "Enseignant"), previous?.teacher.orEmpty(), suggestions.teachers)
-	val room = add_makeup_input(panel, tr(this, "Room", "Аудитория", "Salle"), previous?.room.orEmpty(), suggestions.rooms)
+	val teacher = add_makeup_input(panel, tr(this, "Teacher", "Преподаватель", "Enseignant"), lesson?.teachers ?: previous?.teacher.orEmpty(), suggestions.teachers)
+	val room = add_makeup_input(panel, tr(this, "Room", "Аудитория", "Salle"), lesson?.rooms ?: previous?.room.orEmpty(), suggestions.rooms)
 	var pattern = slot?.pattern ?: MakeupPattern.ONCE
-	var date = slot?.date ?: today()
-	var weekday = slot?.weekday ?: today().dayOfWeek
+	var date = slot?.date ?: if (lesson != null) selected_date else today()
+	var weekday = slot?.weekday ?: date.dayOfWeek
 	var denominator_weekday = slot?.denominator_weekday ?: weekday
 	val alternating = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 	val numerator_label = settings_label(tr(this, "Day of week", "День недели", "Jour de la semaine"))
@@ -139,7 +138,7 @@ internal fun MainActivity.edit_makeup_slot(subjects: List<MakeupSubject>, subjec
 	}, LinearLayout.LayoutParams(-1, dp(44)).apply { bottomMargin = dp(8) })
 	panel.addView(exact)
 	panel.addView(recurring)
-	val number = add_makeup_input(panel, tr(this, "Class number", "Номер пары", "Numéro du cours"), slot?.number?.toString().orEmpty(), suggestions.numbers).apply {
+	val number = add_makeup_input(panel, tr(this, "Class number", "Номер пары", "Numéro du cours"), (slot?.number ?: lesson_number)?.toString().orEmpty(), suggestions.numbers).apply {
 		inputType = InputType.TYPE_CLASS_NUMBER
 	}
 	alternating.addView(settings_label(tr(this, "Denominator day", "День знаменателя", "Jour du dénominateur")))

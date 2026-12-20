@@ -1,0 +1,13 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_backdrop" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:importantForAccessibility="noHideDescendants">
+    <FrameLayout android:id="@+id/widget_clip" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:clipToOutline="true">
+        <FrameLayout android:id="@+id/widget_paper" android:layout_width="match_parent" android:layout_height="match_parent">
+            <ImageView android:id="@+id/widget_scene" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:scaleType="centerCrop" android:visibility="gone" />
+            <FrameLayout android:id="@+id/widget_animation_host" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:visibility="gone" />
+        </FrameLayout>
+    </FrameLayout>
+</FrameLayout>

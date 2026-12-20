@@ -1,6 +1,5 @@
 package org.example.rsreuwidget.ui
 
-import android.content.Intent
 import android.net.Uri
 import android.text.InputType
 import android.view.Gravity
@@ -12,7 +11,6 @@ import android.widget.Toast
 import java.text.DateFormat
 import java.util.Date
 import org.example.rsreuwidget.MainActivity
-import org.example.rsreuwidget.R
 import org.example.rsreuwidget.campus.CampusPage
 import org.example.rsreuwidget.journal.AttestationSnapshot
 import org.example.rsreuwidget.journal.JournalFormatException
@@ -143,9 +141,9 @@ internal fun MainActivity.university_login(parent: LinearLayout = content, on_lo
 		on_login(username, secret)
 	})
 	parent.addView(text(tr(this,
-		"After sign-in, your credentials are encrypted with Android Keystore on this device. Shhdule will renew the portal session automatically. Sign out to remove them.",
-		"После входа логин и пароль сохраняются в зашифрованном виде через Android Keystore на этом устройстве. Shhdule будет автоматически обновлять сессию портала. Нажми «Выйти», чтобы удалить сохранённые данные.",
-		"Après connexion, vos identifiants sont chiffrés avec Android Keystore sur cet appareil. Shhdule renouvelle automatiquement la session. Déconnectez-vous pour les supprimer."), 12f, muted))
+		"After sign-in, your credentials are encrypted with Android Keystore on this device. OpenSchedule will renew the portal session automatically. Sign out to remove them.",
+		"После входа логин и пароль сохраняются в зашифрованном виде через Android Keystore на этом устройстве. OpenSchedule будет автоматически обновлять сессию портала. Нажми «Выйти», чтобы удалить сохранённые данные.",
+		"Après connexion, vos identifiants sont chiffrés avec Android Keystore sur cet appareil. OpenSchedule renouvelle automatiquement la session. Déconnectez-vous pour les supprimer."), 12f, muted))
 }
 
 
@@ -256,9 +254,9 @@ private fun MainActivity.render_attestation_content() {
 	val has_saved_login = state.repository.has_remembered_session()
 	if (!state.signed_in && !has_saved_login) university_login { username, password -> load_attestation(username, password, true) }
 	else if (!state.signed_in) content.addView(text(tr(this,
-		"Saved sign-in is available. Shhdule will retry automatically when the portal is reachable.",
-		"Данные для входа сохранены. Shhdule повторит авторизацию автоматически, когда портал станет доступен.",
-		"Les identifiants sont enregistrés. Shhdule réessaiera automatiquement lorsque le portail sera accessible."), 12f, muted))
+		"Saved sign-in is available. OpenSchedule will retry automatically when the portal is reachable.",
+		"Данные для входа сохранены. OpenSchedule повторит авторизацию автоматически, когда портал станет доступен.",
+		"Les identifiants sont enregistrés. OpenSchedule réessaiera automatiquement lorsque le portail sera accessible."), 12f, muted))
 	section_gap(8)
 	if (tab == 0) state.snapshot?.let { attestation_table(it) }
 	else state.marks_snapshot?.let { marks_table(it) }

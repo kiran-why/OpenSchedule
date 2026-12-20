@@ -81,10 +81,11 @@ private class MakeupSuggestionAdapter(private val activity: MainActivity, privat
 	override fun getFilter(): Filter = suggestions_filter
 
 	override fun getView(position: Int, convertView: View?, parent: ViewGroup): View = activity.text(getItem(position), 14f).apply {
-		gravity = Gravity.CENTER_VERTICAL
+		gravity = if (activity.palette.artwork != null) Gravity.CENTER else Gravity.CENTER_VERTICAL
 		minHeight = activity.dp(44)
 		setPadding(activity.dp(10), activity.dp(6), activity.dp(10), activity.dp(6))
-		setBackgroundColor(activity.palette.surface)
+		if (activity.palette.artwork != null) background = activity.theme_control()
+		else setBackgroundColor(activity.palette.surface)
 	}
 }
 
@@ -98,7 +99,7 @@ internal fun MainActivity.makeup_input(value: String, candidates: List<String>):
 	setTextColor(palette.primary)
 	setHintTextColor(muted)
 	setHighlightColor(selection_background())
-	terminal_input_style(palette.primary)
+	style_input(this)
 	threshold = 1
 	setDropDownBackgroundDrawable(dropdown_window_background())
 	set_makeup_candidates(this@makeup_input, candidates)

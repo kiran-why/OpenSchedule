@@ -35,7 +35,7 @@ internal fun MainActivity.show_diagnostics() {
 	val config = settings(this)
 	val status = snapshot(this, selected_date).status
 	val app = applicationContext
-	val heading = "Shhdule ${packageManager.getPackageInfo(packageName, 0).versionName}\nAndroid ${android.os.Build.VERSION.RELEASE}\nSource: ${config.university}\nGroup: ${config.group}\nWeek: ${monday(selected_date)}\nSync: $status\n\n${cache_summary(this)}"
+	val heading = "OpenSchedule ${packageManager.getPackageInfo(packageName, 0).versionName}\nAndroid ${android.os.Build.VERSION.RELEASE}\nSource: ${config.university}\nGroup: ${config.group}\nWeek: ${monday(selected_date)}\nSync: $status\n\n${cache_summary(this)}"
 	val (dialog, panel) = makeup_dialog(tr(this, "Diagnostics", "Диагностика", "Diagnostic"))
 	val message = text("$heading\n\nWorkManager: checking…", 13f)
 	panel.addView(message)
@@ -46,7 +46,7 @@ internal fun MainActivity.show_diagnostics() {
 			Toast.makeText(this, tr(this, "Network check in progress", "Проверка сети ещё выполняется", "Vérification du réseau en cours"), Toast.LENGTH_SHORT).show()
 		} else {
 			val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-			clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Shhdule network", report))
+			clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("OpenSchedule network", report))
 		}
 	})
 	panel.addView(command(getString(android.R.string.ok)) { dialog.dismiss() })

@@ -11,6 +11,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import java.time.Duration
 import org.json.JSONObject
+import org.example.rsreuwidget.schedule.LessonChange
+import org.example.rsreuwidget.schedule.summary
 import org.example.rsreuwidget.schedule.read_tasks
 import org.example.rsreuwidget.schedule.makeup_due
 import org.example.rsreuwidget.schedule.task_due
@@ -29,7 +31,7 @@ import org.example.rsreuwidget.settings.settings
 import org.example.rsreuwidget.settings.display_subject
 import org.example.rsreuwidget.settings.tr
 
-private fun send_notice(context: Context, channel: String, id: Int, title: String, message: String): Boolean {
+private fun send_notice(context: Context, channel: String, id: Int, title: String, message: String, date: java.time.LocalDate? = null): Boolean {
 	if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
 	val manager = context.getSystemService(NotificationManager::class.java) ?: return false
 	if (!manager.areNotificationsEnabled()) return false
@@ -41,17 +43,23 @@ private fun send_notice(context: Context, channel: String, id: Int, title: Strin
 	}
 	manager.createNotificationChannel(NotificationChannel(channel, label, NotificationManager.IMPORTANCE_DEFAULT))
 	if (manager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return false
-	val open = PendingIntent.getActivity(context, if (channel == "tasks") 32 else 0, Intent(context, MainActivity::class.java).putExtra("open_tasks", channel == "tasks"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+	val intent = Intent(context, MainActivity::class.java).putExtra("open_tasks", channel == "tasks")
+	if (date != null) intent.putExtra("open_schedule_date", date.toString())
+	val request = if (date != null) id else if (channel == "tasks") 32 else 0
+	val open = PendingIntent.getActivity(context, request, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 	val notice = Notification.Builder(context, channel).setSmallIcon(android.R.drawable.ic_dialog_info)
 		.setContentTitle(title).setContentText(message).setStyle(Notification.BigTextStyle().bigText(message))
 		.setContentIntent(open).setAutoCancel(true).build()
 	return runCatching { manager.notify(id, notice) }.isSuccess
 }
 
-internal fun notify_schedule_change(context: Context, week: java.time.LocalDate) {
+internal fun notify_schedule_change(context: Context, week: java.time.LocalDate, changes: List<LessonChange>) {
 	if (!preferences(context).getBoolean("notify_changes", false) || week < monday(today())) return
+	val first = changes.firstOrNull { it.target.date >= today() } ?: changes.first()
+	val message = (listOf(first) + (changes - first).take(2)).joinToString("\n") { it.summary(context) }
+	val more = if (changes.size > 3) "\n+${changes.size - 3}" else ""
 	send_notice(context, "schedule_changes", week.hashCode(), tr(context, "Schedule changed", "Расписание изменилось", "Emploi du temps modifié"),
-		tr(context, "Group ${settings(context).group} · Week of $week. Open the app to review.", "Группа ${settings(context).group} · Неделя с $week. Откройте приложение.", "Groupe ${settings(context).group} · Semaine du $week. Ouvrez l’application pour consulter."))
+		"${settings(context).group} · $message$more", first.target.date)
 }
 
 @Synchronized

@@ -43,6 +43,7 @@ internal fun MainActivity.choose_themed_date(initial: LocalDate, on_select: (Loc
 					on_select(date)
 				}.apply {
 					if (date == initial) {
+						if (palette.artwork != null) isSelected = true
 						setTextColor(palette.accent)
 						setTypeface(typeface, Typeface.BOLD)
 					}

@@ -99,7 +99,7 @@ internal class TerminalScreen(context: Context, private val font: Typeface, priv
 			view.setPadding(bars.left + dp(16), bars.top, bars.right + dp(16), bottom)
 			insets
 		}
-		append("Shhdule / virtual shell\nType 'help' to list commands.\nNo system shell access.\n")
+		append("OpenSchedule / virtual shell\nType 'help' to list commands.\nNo system shell access.\n")
 		requestFocus()
 	}
 

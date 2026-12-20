@@ -9,8 +9,8 @@ android {
         applicationId = "org.example.rsreuwidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 164
-        versionName = "1.2.1"
+        versionCode = 177
+        versionName = "1.3.0"
     }
     // Keep Android resource IDs unchanged while grouping assets by feature.
     sourceSets.getByName("main").res.setSrcDirs(listOf(
@@ -21,6 +21,10 @@ android {
         "src/main/feature-res/pets/dino/res",
         "src/main/feature-res/pets/softpaw/res",
         "src/main/feature-res/themes/aquatic/res",
+        "src/main/feature-res/themes/atheism/res",
+        "src/main/feature-res/themes/lain/res",
+        "src/main/feature-res/themes/noctiflora/res",
+        "src/main/feature-res/themes/higan/res",
         "src/main/feature-res/themes/desert/res",
         "src/main/feature-res/themes/jungle/res",
         "src/main/feature-res/themes/shhware/res",

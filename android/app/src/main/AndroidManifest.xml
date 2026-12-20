@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <application android:allowBackup="false" android:label="Shhdule" android:theme="@style/AppTheme" android:icon="@mipmap/shhdule_original" android:roundIcon="@mipmap/shhdule_original" android:usesCleartextTraffic="false">
+    <application android:allowBackup="false" android:label="OpenSchedule" android:theme="@style/AppTheme" android:icon="@mipmap/shhdule_original" android:roundIcon="@mipmap/shhdule_original" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".campus.JournalActivity" android:exported="false" />
         <activity-alias android:name=".LauncherDefault" android:targetActivity=".MainActivity" android:enabled="true" android:exported="true" android:icon="@mipmap/shhdule_original">
@@ -18,6 +18,36 @@
             </intent-filter>
         </activity-alias>
         <activity-alias android:name=".LauncherTerminal" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/shhdule_terminal">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherLain" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/shhdule_lain">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherAtheism" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/shhdule_atheism">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherRsreu" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/shhdule_rsreu">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherNoctiflora" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/shhdule_noctiflora">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherHigan" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/shhdule_higan">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

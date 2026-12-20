@@ -64,6 +64,7 @@ internal fun prune_cache(context: Context) {
 
 
 
+@Synchronized
 internal fun store_week(context: Context, config: Settings, week: LocalDate, group_id: Int, parsed: ParsedWeek) {
 	val prefs = preferences(context)
 	val key = week_key(config, week)
@@ -84,26 +85,23 @@ internal fun store_week(context: Context, config: Settings, week: LocalDate, gro
 	for (day in parsed.bell_times) bells.put(JSONArray(day))
 	val data = JSONObject().put("group_id", group_id).put("days", days).put("parity", parsed.parity).put("updated", updated).put("bell_times", bells)
 	val previous = prefs.getString(key, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
-	if (previous != null && parsed.days.all { it.isEmpty() } && runCatching { semantic_week(previous).any { it.isNotEmpty() } }.getOrDefault(false)) {
+	if (previous != null && parsed.days.all { it.isEmpty() } && runCatching { cached_lessons(previous, week).isNotEmpty() }.getOrDefault(false)) {
 		// Confirm an empty replacement on a second successful request, not on a transport failure.
 		if (!prefs.getBoolean("$key:empty_candidate", false)) {
 			prefs.edit().putBoolean("$key:empty_candidate", true).putString("$key:error", "Empty schedule; awaiting confirmation").apply()
 			return
 		}
 	}
-	val changed = previous != null && runCatching { semantic_week(previous) != semantic_week(data) }.getOrDefault(false)
-	prefs.edit().putString(key, data.toString()).remove("$key:error").remove("$key:empty_candidate").apply()
-	if (changed) notify_schedule_change(context, week)
-}
-
-
-private fun semantic_week(data: JSONObject): List<List<List<String>>> {
-	val days = data.getJSONArray("days")
-	return List(days.length()) { day_index ->
-		val day = days.getJSONArray(day_index)
-		List(day.length()) { lesson_index ->
-			val lesson = day.getJSONObject(lesson_index)
-			listOf("time", "title", "type", "rooms", "teachers", "note").map { lesson.optString(it) }
-		}.sortedBy { it.joinToString("\u0000") }
+	val changes = if (previous == null) emptyList() else runCatching {
+		lesson_changes(cached_lessons(previous, week), cached_lessons(data, week))
+	}.getOrDefault(emptyList())
+	val editor = prefs.edit().putString(key, data.toString()).remove("$key:error").remove("$key:empty_candidate")
+	if (changes.isNotEmpty()) {
+		val history = history_key(config)
+		val old = read_history(context, history)
+		val sync = maxOf(System.currentTimeMillis(), (old.firstOrNull()?.sync ?: 0L) + 1)
+		editor.putString(history, history_json(changes.map { ChangeEntry(sync, updated, it) } + old))
 	}
+	editor.apply()
+	if (changes.isNotEmpty()) notify_schedule_change(context, week, changes)
 }

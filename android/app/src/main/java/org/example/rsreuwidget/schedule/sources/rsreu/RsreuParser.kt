@@ -8,6 +8,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import org.example.rsreuwidget.schedule.Lesson
+import org.example.rsreuwidget.schedule.lesson_kind
 import org.example.rsreuwidget.schedule.ParsedWeek
 import org.json.JSONArray
 import org.jsoup.nodes.Document
@@ -57,11 +58,13 @@ private fun schedule_links(lesson: Element, field: String): List<ScheduleLink> =
 
 
 private fun parse_lesson(lesson: Element, browsing: Boolean): LessonPart {
-	val type = when (lesson.selectFirst(".schedule-lesson-type-badge")?.text()) {
-		"Лек." -> "LECTURE"
-		"Лаб." -> "LAB"
-		"Упр." -> "PRACTICE"
-		else -> lesson.selectFirst(".schedule-lesson-type-badge")?.text().orEmpty()
+	val badge = lesson.selectFirst(".schedule-lesson-type-badge")
+	val label = lesson_kind(badge?.text().orEmpty())
+	val type = when {
+		label == "LECTURE" || label == "PRACTICE" || label == "LAB" || label == "CREDIT" -> label
+		badge != null && (lesson_kind(badge.attr("title")) == "CREDIT" ||
+			lesson_kind(badge.attr("aria-label")) == "CREDIT") -> "CREDIT"
+		else -> label
 	}
 	val teacher = normalize(lesson.select("a[href*=\"lecturer=\"]").eachText().joinToString(", "))
 	val room = normalize(lesson.select("a[href*=\"classroom=\"]").eachText().joinToString(", "))

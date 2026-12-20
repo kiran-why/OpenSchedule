@@ -28,6 +28,10 @@ import org.example.rsreuwidget.themes.shhware_eyes_enabled
 import android.content.res.ColorStateList
 import android.widget.CheckBox
 import org.example.rsreuwidget.MainActivity
+import org.example.rsreuwidget.settings.button_opacity
+import org.example.rsreuwidget.settings.default_button_opacity
+import org.example.rsreuwidget.settings.lesson_centered
+import org.example.rsreuwidget.settings.widget_outer_frame
 import org.example.rsreuwidget.settings.preferences
 import org.example.rsreuwidget.settings.cat_choice
 import org.example.rsreuwidget.settings.resolved_cat_choice
@@ -41,7 +45,8 @@ import org.example.rsreuwidget.settings.tr
 
 internal class ExtraSettings(private val activity: MainActivity, private val on_change: () -> Unit) {
 	private val prefs = preferences(activity)
-	private var chosen_cat = cat_choice(activity)
+	private val pet_key = activity.palette.pet_key
+	private var chosen_cat = cat_choice(activity, activity.palette)
 	private var finished = finished_policy(activity)
 	private var launch = launch_screen(activity)
 	private var size = prefs.getInt("text_scale", 100).coerceIn(85, 125)
@@ -57,7 +62,9 @@ internal class ExtraSettings(private val activity: MainActivity, private val on_
 	private lateinit var cat_chaos: CheckBox
 	private var cat_chaos_key: String? = null
 	private lateinit var background: CheckBox
+	private var background_key = activity.palette.background_key
 	private lateinit var widget_cards: CheckBox
+	private lateinit var outer_frame: CheckBox
 	private lateinit var widget_class_stripe: CheckBox
 	private lateinit var widget_animation: CheckBox
 	private lateinit var widget_pets: CheckBox
@@ -115,9 +122,11 @@ internal class ExtraSettings(private val activity: MainActivity, private val on_
 
 
 
-	fun sync_background_setting() {
+	fun sync_background_setting(theme: ScheduleTheme) {
 		background.setOnCheckedChangeListener(null)
-		background.isChecked = prefs.getBoolean("background_enabled", background.isChecked)
+		background.isChecked = if (theme.background_key != background_key) background_enabled(activity, theme)
+			else prefs.getBoolean(background_key, background.isChecked)
+		background_key = theme.background_key
 		background.setOnCheckedChangeListener { _, _ -> on_change() }
 	}
 
@@ -147,7 +156,6 @@ internal class ExtraSettings(private val activity: MainActivity, private val on_
 		slider.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
 			override fun onStartTrackingTouch(view: android.widget.SeekBar) {
 				dragging = true
-				cancel_navigation_swipe()
 			}
 			override fun onProgressChanged(view: android.widget.SeekBar, value: Int, fromUser: Boolean) {
 				size = value + 85
@@ -238,10 +246,22 @@ internal class ExtraSettings(private val activity: MainActivity, private val on_
 				dialog.dismiss()
 				on_select(id)
 			}.apply {
-				gravity = Gravity.START or Gravity.CENTER_VERTICAL
+				gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
 				setPadding(dp(12), paddingTop, dp(12), paddingBottom)
 				setTextColor(if (selected) palette.primary else muted)
 				if (selected) setTypeface(display_font, Typeface.BOLD)
+			}
+			if (id in 24..26 || id == 29 || id == 33 || id == 34) {
+				val pet = available_extra_pets(activity).firstOrNull { it.id == id }
+				pet?.load(activity, "idle")?.let { sheet ->
+					val frame = Bitmap.createBitmap(sheet, 0, 0, pet.cell, pet.cell)
+					val preview = android.graphics.drawable.BitmapDrawable(resources, frame).apply {
+						isFilterBitmap = false
+						setBounds(0, 0, dp(30), dp(30))
+					}
+					button.setCompoundDrawablesRelative(preview, null, null, null)
+					button.setPadding(dp(12), dp(7), dp(42), dp(7))
+				}
 			}
 			parent.addView(button, LinearLayout.LayoutParams(-1, -2))
 		}
@@ -272,7 +292,7 @@ internal class ExtraSettings(private val activity: MainActivity, private val on_
 				setPadding(dp(12), 0, 0, 0)
 			}
 			val heading = command("$label (${ordinary.size})  ${collapse_marker(activity, false)}") {}.apply {
-				gravity = Gravity.START or Gravity.CENTER_VERTICAL
+				gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
 				setPadding(dp(12), paddingTop, dp(12), paddingBottom)
 				setOnClickListener {
 					val expanded = hidden.visibility != View.VISIBLE
@@ -317,11 +337,14 @@ internal class ExtraSettings(private val activity: MainActivity, private val on_
 		names[16] = "Dino"
 		names[2] = tr(this, "Shhware cat", "Кот Shhware", "Chat Shhware")
 		names[7] = tr(this, "Softpaw cat", "Кот Softpaw", "Chat Softpaw")
-		val featured = listOf(17, 14, 16, 2, 7).filter { it in names }
+		palette.artwork?.let { art ->
+			names[0] = names.getValue(0) + " · " + names.getValue(art.pet)
+		}
+		val featured = (listOfNotNull(palette.artwork?.pet) + listOf(24, 29, 25, 26, 33, 34, 17, 14, 16, 2, 7))
+			.distinct().filter { it in names }
 		fun other() = names.keys.filter { it != 0 && it !in featured }
 		fun update_preview() {
-			val choice = if (chosen_cat == 0 && palette == ScheduleTheme.DESERT) 16
-				else resolved_cat_choice(chosen_cat, palette == ScheduleTheme.SOFTPAW)
+			val choice = resolved_cat_choice(chosen_cat, palette)
 			val pet = extra.firstOrNull { it.id == choice }
 			if (choice == 16) { preview.setImageResource(R.drawable.dino_preview); preview.setColorFilter(palette.primary); return }
 			preview.clearColorFilter()
@@ -400,44 +423,71 @@ internal class ExtraSettings(private val activity: MainActivity, private val on_
 
 
 
+	// Keep stored opacity compatible with existing installations. Convert only at the UI boundary.
+	private fun transparency_slider(transparency_title: String, opacity: Int, save_opacity: (Int) -> Unit) = with(activity) {
+		val initial = 100 - opacity
+		val label = settings_label("$transparency_title — $initial%")
+		content.addView(label)
+		val transparency_slider = android.widget.SeekBar(this).apply {
+			max = 100
+			progress = initial
+			progressTintList = ColorStateList.valueOf(palette.accent)
+			thumbTintList = ColorStateList.valueOf(palette.accent)
+			progressBackgroundTintList = ColorStateList.valueOf(palette.border)
+			contentDescription = transparency_title
+		}
+		val bar = row()
+		bar.addView(text("0%", 12f, muted))
+		cell(bar, transparency_slider)
+		bar.addView(text("100%", 12f, muted))
+		content.addView(bar)
+		var dragging = false
+		transparency_slider.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+			override fun onStartTrackingTouch(view: android.widget.SeekBar) {
+				dragging = true
+			}
+			override fun onProgressChanged(view: android.widget.SeekBar, value: Int, fromUser: Boolean) {
+				label.text = "$transparency_title — $value%"
+				if (fromUser && !dragging) save_opacity(100 - value)
+			}
+			override fun onStopTrackingTouch(view: android.widget.SeekBar) {
+				dragging = false
+				save_opacity(100 - view.progress)
+			}
+		})
+	}
+
+
+	fun render_card_options(repaint: () -> Unit) = with(activity) {
+		content.addView(settings_label(tr(this, "Class content alignment", "Выравнивание содержимого пары", "Alignement du contenu du cours")))
+		val labels = listOf(tr(this, "Center", "По центру", "Centré"), tr(this, "Left", "По левому краю", "À gauche"))
+		content.addView(choice_row(labels, if (lesson_centered(this, palette)) 0 else 1) {
+			prefs.edit().putBoolean("lesson_centered", it == 0).apply()
+			on_change()
+		})
+		if (palette.artwork == null) return@with
+		val title = tr(this, "Button background transparency", "Прозрачность фона кнопок", "Transparence du fond des boutons")
+		transparency_slider(title, button_opacity(this)) {
+			prefs.edit().putInt("button_opacity", it).apply()
+			repaint()
+		}
+		val standard = 100 - default_button_opacity
+		content.addView(command(tr(this, "Default · $standard%", "По умолчанию · $standard%", "Par défaut · $standard%")) {
+			prefs.edit().remove("button_opacity").apply()
+			repaint()
+		})
+	}
+
+
 	fun render_widgets_options() = with(activity) {
+		outer_frame = toggle(tr(this, "Outer widget frame", "Внешняя рамка виджета", "Cadre extérieur du widget"), widget_outer_frame(this))
 		content.addView(settings_label(tr(this, "Class cards", "Карточки пар", "Cartes de cours")))
 		widget_cards = toggle(tr(this, "Outline widget class cards", "Обводка окон пар", "Contour des cartes de cours"), org.example.rsreuwidget.settings.widget_cards_enabled(this))
 		widget_class_stripe = toggle(tr(this, "Class stripe on the left", "Полоска слева от пары", "Barre à gauche du cours"), org.example.rsreuwidget.settings.widget_class_stripe_enabled(this))
 		section_gap(8)
 		content.addView(settings_label(tr(this, "Background", "Фон", "Fond")))
-		val opacity_title = tr(this, "Opacity", "Непрозрачность", "Opacité")
-		val opacity_label = settings_label("$opacity_title — $widget_opacity%")
-		content.addView(opacity_label)
-		val opacity_slider = android.widget.SeekBar(this).apply {
-			max = 100
-			progress = widget_opacity
-			progressTintList = ColorStateList.valueOf(palette.accent)
-			thumbTintList = ColorStateList.valueOf(palette.accent)
-			progressBackgroundTintList = ColorStateList.valueOf(palette.border)
-			contentDescription = opacity_title
-		}
-		val opacity_bar = row()
-		opacity_bar.addView(text("0%", 12f, muted))
-		cell(opacity_bar, opacity_slider)
-		opacity_bar.addView(text("100%", 12f, muted))
-		content.addView(opacity_bar)
-		var opacity_dragging = false
-		opacity_slider.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-			override fun onStartTrackingTouch(view: android.widget.SeekBar) {
-				opacity_dragging = true
-				cancel_navigation_swipe()
-			}
-			override fun onProgressChanged(view: android.widget.SeekBar, value: Int, fromUser: Boolean) {
-				widget_opacity = value
-				opacity_label.text = "$opacity_title — $value%"
-				if (fromUser && !opacity_dragging) on_change()
-			}
-			override fun onStopTrackingTouch(view: android.widget.SeekBar) {
-				opacity_dragging = false
-				on_change()
-			}
-		})
+		val transparency_title = tr(this, "Transparency", "Прозрачность", "Transparence")
+		transparency_slider(transparency_title, widget_opacity) { widget_opacity = it; on_change() }
 		widget_animation = toggle(tr(this, "Animate widget backgrounds (experimental)", "Анимация фона виджетов (экспериментально)", "Animer le fond des widgets (expérimental)"), org.example.rsreuwidget.settings.widget_animation_enabled(this))
 		section_gap(8)
 		content.addView(settings_label(tr(this, "Pets", "Питомцы", "Compagnons")))
@@ -475,10 +525,11 @@ internal class ExtraSettings(private val activity: MainActivity, private val on_
 			.putBoolean("show_electives", electives.isChecked).putBoolean("show_remote", remote.isChecked)
 		if (cats_changed) editor.putBoolean("cats_enabled", cats.isChecked)
 		editor.putBoolean("translate_subjects", translated_subjects.isChecked).putBoolean("sounds_enabled", sounds.isChecked)
+			.putBoolean("widget_outer_frame", outer_frame.isChecked)
 			.putBoolean("widget_cards_enabled", widget_cards.isChecked).putBoolean("widget_class_stripe_enabled", widget_class_stripe.isChecked)
 			.putBoolean("widget_animation_enabled", widget_animation.isChecked).putInt("widget_opacity", widget_opacity)
 			.putBoolean("widget_pets_enabled", widget_pets.isChecked)
-			.putBoolean("background_enabled", background.isChecked).putInt("cat_choice", chosen_cat).putInt("text_scale", size)
+			.putBoolean(background_key, background.isChecked).putInt(pet_key, chosen_cat).putInt("text_scale", size)
 			.putInt("finished_policy", finished).putInt("launch_screen", launch).putInt("reminder_minutes", reminder)
 			.putInt("makeup_reminder_minutes", if (makeup_reminders.isChecked) 1440 else 0).putBoolean("task_reminders", task_reminders.isChecked).putBoolean("notify_changes", changes.isChecked).putBoolean("check_updates", updates.isChecked).apply()
 	}

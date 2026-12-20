@@ -69,7 +69,7 @@ internal fun custom_theme(context: Context, id: String = "CUSTOM"): ScheduleThem
 
 internal fun theme_choices(context: Context): List<Pair<String, ScheduleTheme>> {
 	val prefs = preferences(context)
-	val builtins = ScheduleTheme.values().filter { it.name != "CUSTOM" }.map { it.name to it }
+	val builtins = ScheduleTheme.values().filter { it.name != "CUSTOM" }.map { it.name to it.with_appearance(context) }
 	val ids = prefs.all.keys.filter { it.startsWith(theme_key_prefix) }.map { "CUSTOM:" + it.removePrefix(theme_key_prefix) }.toMutableList()
 	if (prefs.contains("custom_theme_json") || prefs.getString("interface_theme", null) == "CUSTOM") ids.add("CUSTOM")
 	return builtins + ids.map { it to custom_theme(context, it) }.sortedBy { it.second.label.lowercase(Locale.ROOT) }

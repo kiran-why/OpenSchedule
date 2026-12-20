@@ -98,7 +98,10 @@ internal fun MainActivity.render_makeups() {
 		"Add a subject and the times given by your teacher.", "Добавьте предмет и время отработок, которое вам назначили.", "Ajoutez une matière et les horaires donnés par votre enseignant."), 14f, muted))
 	for (subject in subjects) {
 		val arrow = collapse_marker(this, !subject.collapsed)
-		val heading = row()
+		val heading = row().apply {
+			// Balance the 44 dp overflow button on the opposite edge.
+			if (palette.artwork != null) setPadding(dp(44), 0, 0, 0)
+		}
 		val title = browse_field("${display_subject(this, subject.title)} (${subject.slots.size})  $arrow") {
 			update_makeups(subjects.map { if (it.id == subject.id) it.copy(collapsed = !it.collapsed) else it })
 		}.apply { setTypeface(display_font, Typeface.NORMAL) }
@@ -122,7 +125,7 @@ internal fun MainActivity.render_makeups() {
 				if (slot.room.isNotBlank()) content.addView(text("${tr(this, "Room", "Аудитория", "Salle")}: ${slot.room}", 13f, muted))
 				cell(actions, command(tr(this, "+ Add session", "+ Добавить отработку", "+ Ajouter un rattrapage")) {
 					edit_makeup_slot(subjects, subject, null)
-				}.apply { gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL })
+				}.apply { if (palette.artwork == null) gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL })
 			} else cell(actions, text(slot_label(slot), 14f))
 			actions.addView(overflow_action(listOf(
 				tr(this, "Edit", "Изменить", "Modifier") to { edit_makeup_slot(subjects, subject, slot) },
@@ -141,7 +144,7 @@ internal fun MainActivity.render_makeups() {
 		}
 		if (subject.slots.isEmpty()) content.addView(command(tr(this, "+ Add session", "+ Добавить отработку", "+ Ajouter un rattrapage")) {
 			edit_makeup_slot(subjects, subject, null)
-		}.apply { gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL })
+		}.apply { if (palette.artwork == null) gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL })
 		rule()
 	}
 	if (palette != ScheduleTheme.RSREU) theme_footer()
@@ -150,11 +153,12 @@ internal fun MainActivity.render_makeups() {
 
 
 internal fun MainActivity.subject_icon(resource: Int, label: String, action: () -> Unit): ImageView = ImageView(this).apply {
+	background = theme_control()
 	setImageResource(action_icon_resource(resource))
 	(drawable as? android.graphics.drawable.BitmapDrawable)?.isFilterBitmap = false
-	setColorFilter(muted)
+	if (!theme_icons_enabled()) setColorFilter(muted)
 	contentDescription = label
-	val compact = fonts.saved() == 2
+	val compact = fonts.saved(palette) == 2 && !theme_icons_enabled()
 	val size = dp(44)
 	val pad = dp(if (compact) 14 else 13)
 	setPadding(pad, pad, pad, pad)

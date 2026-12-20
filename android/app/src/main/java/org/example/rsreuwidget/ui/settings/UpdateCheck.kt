@@ -24,7 +24,7 @@ private fun release_request(path: String): String {
 		connection.readTimeout = 10000
 		connection.useCaches = false
 		connection.setRequestProperty("Accept", "application/vnd.github+json")
-		connection.setRequestProperty("User-Agent", "Shhdule")
+		connection.setRequestProperty("User-Agent", "OpenSchedule")
 		connection.setRequestProperty("Cache-Control", "no-cache")
 		connection.setRequestProperty("Pragma", "no-cache")
 		if (connection.responseCode != 200) throw ReleaseError(connection.responseCode)

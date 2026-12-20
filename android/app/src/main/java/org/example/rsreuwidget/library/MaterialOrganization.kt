@@ -87,14 +87,6 @@ internal fun material_is_notes(material: Material): Boolean = material.title.con
 
 
 
-internal fun material_visible(material: Material, filter: Int): Boolean = when (filter) {
-	0 -> material_kind(material) != MaterialKind.LECTURES || material_is_notes(material)
-	1 -> material_kind(material) == MaterialKind.LECTURES
-	else -> false
-}
-
-
-
 internal fun material_display_title(material: Material): String {
 	val title = material.title.replace(Regex("\\s+"), " ").trim()
 	if (material_subject(material) == MaterialSubject.MATHEMATICS) {

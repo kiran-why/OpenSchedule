@@ -1,4 +1,5 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_row_card" android:layout_width="match_parent" android:layout_height="wrap_content">
+    <ImageView android:id="@+id/widget_row_art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:visibility="gone" android:importantForAccessibility="no" />
     <LinearLayout android:id="@+id/widget_row_content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="6dp">
         <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
             <TextView android:id="@+id/widget_row_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="monospace" android:textSize="12sp" android:lineSpacingExtra="1dp" android:includeFontPadding="false" />

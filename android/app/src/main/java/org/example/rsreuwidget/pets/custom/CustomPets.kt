@@ -2,9 +2,9 @@ package org.example.rsreuwidget.pets
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import org.example.rsreuwidget.settings.preferences
 import java.io.File
+import org.example.rsreuwidget.themes.ScheduleTheme
 
 internal const val custom_pet_start = 1000
 private const val custom_pet_prefix = "custom_pet_name_"
@@ -41,7 +41,9 @@ internal fun delete_custom_pet(context: Context, id: Int): Boolean {
 	if (!is_custom_pet(id)) return false
 	val prefs = preferences(context)
 	val editor = prefs.edit().remove("$custom_pet_prefix$id")
-	if (prefs.getInt("cat_choice", 0) == id) editor.putInt("cat_choice", 0)
+	for (key in ScheduleTheme.values().map { it.pet_key }.distinct()) {
+		if (prefs.getInt(key, 0) == id) editor.putInt(key, 0)
+	}
 	if (!editor.commit()) return false
 	custom_pet_file(context, id).delete()
 	return true

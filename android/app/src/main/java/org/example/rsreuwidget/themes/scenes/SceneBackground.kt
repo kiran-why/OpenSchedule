@@ -15,9 +15,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
-internal fun scene_resource_for(theme: ScheduleTheme): Int = theme.scene_resource()
-
-internal fun ScheduleTheme.scene_resource(): Int = when (name) {
+internal fun ScheduleTheme.scene_resource(): Int = artwork?.widget ?: when (name) {
 	"JUNGLE" -> R.drawable.scene_jungle
 	"AQUATIC" -> R.drawable.scene_aquatic
 	"WINTER" -> R.drawable.scene_winter

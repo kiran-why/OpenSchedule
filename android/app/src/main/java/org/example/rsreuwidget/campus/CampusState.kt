@@ -2,7 +2,6 @@ package org.example.rsreuwidget.campus
 
 import android.content.Context
 import java.util.concurrent.Executors
-import org.example.rsreuwidget.contacts.Contact
 import org.example.rsreuwidget.contacts.ContactCategory
 import org.example.rsreuwidget.contacts.read_contacts
 import org.example.rsreuwidget.library.Material

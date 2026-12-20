@@ -17,7 +17,7 @@ private fun device_info(context: Context): String {
 		Host: ${Build.MANUFACTURER} ${Build.MODEL}
 		Kernel: ${System.getProperty("os.version") ?: "unknown"}
 		ABI: ${Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"}
-		App: Shhdule $version
+		App: OpenSchedule $version
 		Theme: Shhware
 		Shell: virtual
 	""".trimIndent() + "\n"

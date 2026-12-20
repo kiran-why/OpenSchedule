@@ -10,7 +10,6 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
@@ -23,7 +22,6 @@ import org.example.rsreuwidget.MainActivity
 import org.example.rsreuwidget.R
 import org.example.rsreuwidget.schedule.sources.rsreu.BrowseMode
 import org.example.rsreuwidget.settings.settings
-import org.example.rsreuwidget.settings.preferences
 import org.example.rsreuwidget.settings.tr
 import org.example.rsreuwidget.terminal.close_terminal
 
@@ -71,20 +69,7 @@ private data class NavigationMenuEntry(
 
 internal fun MainActivity.open_navigation_menu() {
 	val fullscreen = fullscreen_menu(this)
-	val swipe = NavigationSwipe(dp(64).toFloat(), dp(16).toFloat(), -1)
-	val dialog = object : Dialog(this@open_navigation_menu,
-		if (fullscreen) R.style.FullscreenNavigationMenu else 0) {
-		override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-			if (!fullscreen && swipe.matches(event)) {
-				val cancel = MotionEvent.obtain(event)
-				cancel.action = MotionEvent.ACTION_CANCEL
-				try { super.dispatchTouchEvent(cancel) } finally { cancel.recycle() }
-				dismiss()
-				return true
-			}
-			return super.dispatchTouchEvent(event)
-		}
-	}
+	val dialog = Dialog(this, if (fullscreen) R.style.FullscreenNavigationMenu else 0)
 	dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
 	val style = menu_style(this)
 	val drip = !fullscreen && style == MenuStyle.DRIP
@@ -107,12 +92,15 @@ internal fun MainActivity.open_navigation_menu() {
 			setMargins(0, dp(margin), 0, dp(bottom_margin))
 		})
 	}
+	val theme_icons = theme_icons_enabled()
 	val header = section(0)
-	val heading = row().apply { setPadding(dp(12), 0, 0, 0) }
-	heading.addView(text(tr(this, "Menu", "Меню", "Menu"), 16f), LinearLayout.LayoutParams(0, -2, 1f))
+	val heading = row().apply { setPadding(dp(if (palette.artwork != null) 44 else 12), 0, 0, 0) }
+	heading.addView(text(tr(this, "Menu", "Меню", "Menu"), 16f).apply { style_heading(this, 16f) }, LinearLayout.LayoutParams(0, -2, 1f))
 	heading.addView(ImageView(this).apply {
-			setImageResource(interface_icon(R.drawable.pixel_action_cross, R.drawable.makeup_delete))
-		setColorFilter(palette.primary)
+		background = theme_control()
+		setImageResource(interface_icon(R.drawable.pixel_action_cross, R.drawable.makeup_delete))
+		if (palette.artwork != null) (drawable as? android.graphics.drawable.BitmapDrawable)?.isFilterBitmap = false
+		if (!theme_icons) setColorFilter(palette.primary)
 		setPadding(dp(12), dp(12), dp(12), dp(12))
 		scaleType = ImageView.ScaleType.FIT_CENTER
 		contentDescription = tr(this@open_navigation_menu, "Close menu", "Закрыть меню", "Fermer le menu")
@@ -123,7 +111,7 @@ internal fun MainActivity.open_navigation_menu() {
 		panel.addView(header)
 
 	val names = menu_names()
-	val student_icons = pixel_icons_enabled()
+	val student_icons = !theme_icons && pixel_icons_enabled()
 	val entries = mutableListOf<NavigationMenuEntry>()
 	fun item(section_id: Int, icon: Int, key: String, active: Boolean = false,
 		settings_item: Boolean = false, dialog_only: Boolean = false, action: () -> Unit) {
@@ -174,12 +162,14 @@ internal fun MainActivity.open_navigation_menu() {
 
 	fun render_item(entry_data: NavigationMenuEntry): LinearLayout {
 		val label = names.getValue(entry_data.key)
-		val color = if (entry_data.active && palette.name == "CUSTOM") palette.on_selected else palette.primary
+		val color = if (entry_data.active && (palette.name == "CUSTOM" || palette.artwork != null)) palette.on_selected else palette.primary
 		val entry = row().apply {
-			minimumHeight = dp(if (fullscreen) 44 else 38)
-			setPadding(dp(4), dp(2), dp(4), dp(2))
+			minimumHeight = dp(if (fullscreen || palette.artwork != null) 44 else 38)
+			val side = dp(if (palette.artwork == null) 4 else 10)
+			setPadding(side, dp(2), side, dp(2))
 			isSelected = entry_data.active
-			if (entry_data.active) setBackgroundColor(selection_background())
+			if (palette.artwork != null) background = theme_control()
+			else if (entry_data.active) setBackgroundColor(selection_background())
 			isClickable = true
 			isFocusable = true
 			contentDescription = label
@@ -195,12 +185,17 @@ internal fun MainActivity.open_navigation_menu() {
 				entry_data.action()
 			}
 		}
-		entry.addView(text(if (entry_data.active) action_marker(this) else " ", 14f, color), LinearLayout.LayoutParams(dp(18), -2))
+		if (palette.artwork == null)
+			entry.addView(text(if (entry_data.active) action_marker(this) else " ", 14f, color), LinearLayout.LayoutParams(dp(18), -2))
 		val custom_icon = org.example.rsreuwidget.themes.custom_theme_icon(this, palette.custom_icons[entry_data.key], dp(24))
 		val student_icon = if (student_icons) student_menu_icon(entry_data.key, color) else null
 		entry.addView(ImageView(this).apply {
 			if (custom_icon != null) {
 				setImageDrawable(custom_icon)
+				setPadding(dp(2), dp(4), dp(2), dp(4))
+			} else if (theme_icons) {
+				setImageResource(palette.art_icon(entry_data.icon))
+				if (palette.artwork != null) (drawable as? android.graphics.drawable.BitmapDrawable)?.isFilterBitmap = false
 				setPadding(dp(2), dp(4), dp(2), dp(4))
 			} else if (student_icon != null) {
 				setImageDrawable(student_icon)
@@ -216,29 +211,52 @@ internal fun MainActivity.open_navigation_menu() {
 			scaleType = ImageView.ScaleType.FIT_CENTER
 			importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
 		}, LinearLayout.LayoutParams(dp(28), dp(32)).apply { marginEnd = dp(6) })
-		entry.addView(text(label, 14f, color), LinearLayout.LayoutParams(0, -2, 1f))
+		entry.addView(text(label, 14f, color).apply {
+			if (palette.artwork != null) {
+				gravity = Gravity.CENTER
+				setPadding(0, dp(6), dp(34), dp(6))
+			}
+		}, LinearLayout.LayoutParams(0, -2, 1f))
 		return entry
 	}
 
 	val order_index = menu_order().withIndex().associate { it.value to it.index }
 	val ordered_entries = entries.sortedBy { order_index[it.key] ?: Int.MAX_VALUE }
 	val navigation = column()
-	var current_section = -1
-	var current_group: LinearLayout? = null
-	for (entry in ordered_entries) {
-		if (entry.section != current_section) {
-			current_group?.let {
-				if (!drip) separator(navigation, if (entry.section == 6) 8 else 4, if (entry.section == 6) 10 else 4)
-				navigation.addView(it, LinearLayout.LayoutParams(-1, -2).apply {
-					if (drip && current_section >= 0) topMargin = dp(2)
+	if (palette.artwork != null) {
+		// Keep help and settings together. Spend only spare height on group spacing.
+		val sections = ordered_entries.map { minOf(it.section, 5) }
+		val gaps = sections.zipWithNext().count { (a, b) -> a != b }
+		val spare = resources.configuration.screenHeightDp - 144 - 44 * sections.size
+		val gap = dp((spare / gaps.coerceAtLeast(1)).coerceIn(0, 16))
+		ordered_entries.forEachIndexed { index, entry ->
+			if (index > 0 && sections[index] != sections[index - 1]) {
+				val space = (gap - dp(1)).coerceAtLeast(0)
+				navigation.addView(View(this).apply { setBackgroundColor(border) }, LinearLayout.LayoutParams(-1, dp(1).coerceAtLeast(1)).apply {
+					topMargin = space / 2
+					bottomMargin = space - topMargin
 				})
 			}
-			current_section = entry.section
-			current_group = section(current_section)
+			navigation.addView(render_item(entry), LinearLayout.LayoutParams(-1, -2))
 		}
-		current_group?.addView(render_item(entry), LinearLayout.LayoutParams(-1, -2))
+	} else {
+		var current_section = -1
+		var current_group: LinearLayout? = null
+		for (entry in ordered_entries) {
+			if (entry.section != current_section) {
+				current_group?.let {
+					if (!drip) separator(navigation, if (entry.section == 6) 8 else 4, if (entry.section == 6) 10 else 4)
+					navigation.addView(it, LinearLayout.LayoutParams(-1, -2).apply {
+						if (drip && current_section >= 0) topMargin = dp(2)
+					})
+				}
+				current_section = entry.section
+				current_group = section(current_section)
+			}
+			current_group?.addView(render_item(entry), LinearLayout.LayoutParams(-1, -2))
+		}
+		current_group?.let { navigation.addView(it, LinearLayout.LayoutParams(-1, -2)) }
 	}
-	current_group?.let { navigation.addView(it, LinearLayout.LayoutParams(-1, -2)) }
 	val scroller = ScrollView(this).apply {
 		isFillViewport = false
 		setBackgroundColor(Color.TRANSPARENT)

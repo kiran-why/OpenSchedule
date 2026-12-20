@@ -41,6 +41,7 @@ internal fun MainActivity.dp(value: Int): Int = (value * resources.displayMetric
 internal fun MainActivity.text(value: String, size: Float = 14f, color: Int = palette.primary): TextView = TextView(this).apply {
 	text = value
 	textSize = size * typography_scale(this@text, display_font)
+	if (palette.artwork != null) gravity = Gravity.CENTER
 	typeface = display_font
 	setTextColor(color)
 	setPadding(0, dp(4), 0, dp(4))
@@ -74,7 +75,13 @@ internal fun MainActivity.rule(top_margin: Int = 8) {
 
 
 
-internal fun MainActivity.action_label(value: String): String = "${action_marker(this)} " + value.removePrefix("▸ ").removePrefix("> ")
+internal fun MainActivity.action_label(value: String): String {
+	val label = value.removePrefix("▸ ").removePrefix("> ")
+	if (palette.artwork == null) return "${action_marker(this)} $label"
+	// Balance both sides of dropdown captions. Plain framed actions need no leading prompt.
+	return if (label.length >= 3 && label.last() in "▾▴v^" && label.startsWith("  ", label.length - 3))
+		"${action_marker(this)}  $label" else label
+}
 
 
 
@@ -85,7 +92,8 @@ internal fun MainActivity.command(value: String, active: Boolean = false, calend
 	minimumHeight = dp(44)
 	setPadding(dp(4), dp(6), dp(4), dp(6))
 	text = if (navigation || calendar_cell) value else action_label(value)
-	background = null
+	background = theme_control(quiet = calendar_cell)
+	if (palette.artwork != null && !navigation && !calendar_cell) setPadding(dp(9), dp(6), dp(9), dp(6))
 	isSelected = active
 	defaultFocusHighlightEnabled = false
 	isClickable = true
@@ -96,7 +104,7 @@ internal fun MainActivity.command(value: String, active: Boolean = false, calend
 
 
 internal fun MainActivity.menu_command(value: String, action: () -> Unit): TextView = command(value, action = action).apply {
-	gravity = Gravity.START or Gravity.CENTER_VERTICAL
+	gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
 }
 
 
@@ -134,8 +142,10 @@ internal fun MainActivity.header() {
 		textSize = 24f
 		contentDescription = tr(this@header, "Back", "Назад", "Retour")
 	} else ImageView(this).apply {
+		background = theme_control()
 		setImageResource(interface_icon(R.drawable.pixel_navigation_menu, R.drawable.navigation_menu))
-		setColorFilter(palette.primary)
+		if (palette.artwork != null) (drawable as? android.graphics.drawable.BitmapDrawable)?.isFilterBitmap = false
+		if (!theme_icons_enabled()) setColorFilter(palette.primary)
 		setPadding(dp(12), dp(12), dp(12), dp(12))
 		scaleType = ImageView.ScaleType.FIT_CENTER
 		contentDescription = tr(this@header, "Menu", "Меню", "Menu")
@@ -143,12 +153,20 @@ internal fun MainActivity.header() {
 		setOnClickListener { open_navigation_menu() }
 	}
 	top.addView(corner, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.START or Gravity.CENTER_VERTICAL))
+	palette.artwork?.let { art ->
+		top.addView(ImageView(this).apply {
+			setImageResource(art.emblem)
+			setPadding(dp(5), dp(5), dp(5), dp(5))
+			importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+		}, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.END or Gravity.CENTER_VERTICAL))
+	}
 	if (!settings_open) {
 		top.addView(text(mode_label(), 16f).apply {
 			gravity = Gravity.CENTER
 			maxLines = 1
 			ellipsize = android.text.TextUtils.TruncateAt.END
 			if (palette.system_font) setTypeface(display_font, Typeface.BOLD)
+			style_heading(this, 16f)
 		}, FrameLayout.LayoutParams(-1, -1).apply {
 			marginStart = dp(44)
 			marginEnd = dp(44)
@@ -156,10 +174,11 @@ internal fun MainActivity.header() {
 	}
 	if (!settings_open) section_gap(8)
 	content.addView(top, LinearLayout.LayoutParams(-1, dp(44)))
-	val show_cat = !settings_open && palette.cat_height > 0 && cats_enabled(this)
+	val show_cat = !settings_open && cats_enabled(this)
 	if (settings_open) {
 		content.addView(text(tr(this, "Settings", "Настройки", "Paramètres"), 18f).apply {
 			gravity = Gravity.CENTER
+			style_heading(this, 18f)
 		}, LinearLayout.LayoutParams(-1, dp(64)))
 	} else if (show_cat) {
 		section_gap(8)
@@ -177,6 +196,7 @@ internal fun MainActivity.header() {
 
 
 internal fun MainActivity.icon_button(icon: Int, label: String, enabled: Boolean, action: () -> Unit): ImageView = ImageView(this).apply {
+	background = theme_control()
 	setImageResource(icon)
 	(drawable as? android.graphics.drawable.BitmapDrawable)?.isFilterBitmap = false
 	setColorFilter(palette.primary)
@@ -216,6 +236,7 @@ internal class SettingsLabel(context: android.content.Context) : TextView(contex
 internal fun MainActivity.settings_label(value: String): TextView = SettingsLabel(this).apply {
 	text = value
 	textSize = 12f * typography_scale(this@settings_label, display_font)
+	if (palette.artwork != null) gravity = Gravity.CENTER
 	typeface = display_font
 	setTextColor(palette.primary)
 	includeFontPadding = false
@@ -234,6 +255,7 @@ internal fun MainActivity.choice_row(items: List<String>, selected: Int, on_sele
 			includeFontPadding = false
 			setPadding(dp(2), dp(4), dp(2), dp(4))
 			minHeight = dp(44)
+			background = theme_control()
 			isClickable = true
 			isFocusable = true
 		}
@@ -243,7 +265,6 @@ internal fun MainActivity.choice_row(items: List<String>, selected: Int, on_sele
 			val active = position == index
 			button.isSelected = active
 			button.text = action_label(items[position])
-			button.background = null
 			button.setTextColor(if (active) palette.primary else muted)
 			button.setTypeface(display_font, if (active) Typeface.BOLD else Typeface.NORMAL)
 		}
@@ -276,12 +297,13 @@ internal fun MainActivity.settings_input(value: String): EditText = EditText(thi
 	minimumHeight = dp(44)
 	setPadding(dp(10), 0, dp(10), 0)
 	setHighlightColor(selection_background())
-	terminal_input_style(palette.primary)
+	style_input(this)
 }
 
 
 
-internal fun MainActivity.dropdown_window_background(fill: Int = palette.background): android.graphics.drawable.GradientDrawable {
+internal fun MainActivity.dropdown_window_background(fill: Int = palette.background): android.graphics.drawable.Drawable {
+	if (palette.artwork != null) return if (fill == Color.TRANSPARENT) ColorDrawable(fill) else theme_window()
 	val inset = dp(1).coerceAtLeast(1)
 	return object : android.graphics.drawable.GradientDrawable() {
 		override fun getPadding(padding: android.graphics.Rect): Boolean {
@@ -290,7 +312,7 @@ internal fun MainActivity.dropdown_window_background(fill: Int = palette.backgro
 		}
 	}.apply {
 		setColor(fill)
-		setStroke(inset, 0xFF808080.toInt())
+		setStroke(inset, if (palette.artwork != null) palette.browse_border else 0xFF808080.toInt())
 	}
 }
 
@@ -298,9 +320,9 @@ internal fun MainActivity.dropdown_window_background(fill: Int = palette.backgro
 
 internal fun MainActivity.dropdown_field(label: String): TextView = text(action_label("$label  ${collapse_marker(this, false)}"), 15f).apply {
 	minHeight = dp(44)
-	gravity = Gravity.CENTER_VERTICAL
+	gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.CENTER_VERTICAL
 	setPadding(dp(10), dp(6), dp(10), dp(6))
-	background = null
+	background = theme_control()
 	isClickable = true
 	isFocusable = true
 }
@@ -316,10 +338,10 @@ internal fun MainActivity.dropdown(items: List<String>, initial: Int, fonts: Boo
 				val active = position == selected
 				return text(action_label(items[position]), 15f,
 					if (active) palette.primary else muted).apply {
-					gravity = Gravity.CENTER_VERTICAL
+					gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.CENTER_VERTICAL
 					minHeight = dp(44)
 					setPadding(dp(10), 0, dp(10), 0)
-					setBackgroundColor(Color.TRANSPARENT)
+					background = theme_control() ?: ColorDrawable(Color.TRANSPARENT)
 					if (fonts) {
 						typeface = this@dropdown.fonts.load(position)
 						textSize = 15f * typography_scale(this@dropdown, typeface)
@@ -343,7 +365,7 @@ internal fun MainActivity.dropdown(items: List<String>, initial: Int, fonts: Boo
 				dividerHeight = 0
 				background = dropdown_window_background()
 				foreground = dropdown_window_background(android.graphics.Color.TRANSPARENT)
-				val inset = dp(1).coerceAtLeast(1)
+				val inset = dp(if (palette.artwork != null) 10 else 1).coerceAtLeast(1)
 				setPadding(inset, inset, inset, inset)
 				clipToPadding = true
 				selector = ColorDrawable(selection_background())
@@ -385,6 +407,6 @@ internal fun MainActivity.dropdown(items: List<String>, initial: Int, fonts: Boo
 
 
 internal fun MainActivity.selection_background(): Int {
-	if (palette.name == "CUSTOM") return palette.selected
+	if (palette.name == "CUSTOM" || palette.artwork != null) return palette.selected
 	return if (palette.light_system_bars) 0xFFE0E0E0.toInt() else 0xFF252525.toInt()
 }

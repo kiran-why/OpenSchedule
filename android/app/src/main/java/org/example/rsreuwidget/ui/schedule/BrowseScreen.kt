@@ -12,7 +12,6 @@ import org.example.rsreuwidget.schedule.sources.rsreu.browse_url
 import org.example.rsreuwidget.schedule.sources.rsreu.load_browse_catalog
 import org.example.rsreuwidget.schedule.sources.rsreu.read_browse_week
 import org.example.rsreuwidget.schedule.sources.rsreu.refresh_browse_week
-import org.example.rsreuwidget.settings.settings
 import org.example.rsreuwidget.settings.tr
 import org.example.rsreuwidget.settings.data_load_message
 import org.example.rsreuwidget.settings.load_error_code
@@ -117,7 +116,7 @@ internal fun MainActivity.render_browse_controls() {
 
 
 internal fun MainActivity.browse_field(label: String, action: () -> Unit): TextView = command(label, action = action).apply {
-	gravity = Gravity.CENTER_VERTICAL
+	if (palette.artwork == null) gravity = Gravity.CENTER_VERTICAL
 	minHeight = dp(44)
 	setPadding(dp(10), dp(6), dp(10), dp(6))
 	layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }

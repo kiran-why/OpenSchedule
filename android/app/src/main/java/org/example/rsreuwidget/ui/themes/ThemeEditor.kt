@@ -76,7 +76,7 @@ internal fun MainActivity.open_theme_editor(selected_id: String, draft: Schedule
 	dialog.setOnDismissListener { draft_images.forEach { remove_unused_background(this, it) } }
 	val name = settings_input(initial.getString("name"))
 	val preview = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(8), dp(12), dp(8)) }
-	val preview_title = text("Shhdule", 18f)
+	val preview_title = text("OpenSchedule", 18f)
 	val preview_card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(4), dp(8), dp(4)) }
 	val preview_time = text("${action_marker(this)} 02 / 09:55–11:30", 12f)
 	val preview_subject = text(tr(this, "Mathematics", "Математика", "Mathématiques"), 16f)

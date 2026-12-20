@@ -1,4 +1,4 @@
 <resources>
-    <string name="widget_full_name">Shhdule: Весь день</string>
-    <string name="widget_next_name">Shhdule: Текущая / следующая</string>
+    <string name="widget_full_name">OpenSchedule: Весь день</string>
+    <string name="widget_next_name">OpenSchedule: Текущая / следующая</string>
 </resources>

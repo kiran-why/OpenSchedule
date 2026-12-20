@@ -85,6 +85,7 @@ class CatView(context: Context) : FrameLayout(context) {
 	private var audio: MediaPlayer? = null
 	private var active = false
 	private var released = false
+	private var small_wired_pet = false
 	private var last_frame = 0L
 	private var heart_jump: Float? = null
 	private var heart_seek_x: Float? = null
@@ -100,10 +101,10 @@ class CatView(context: Context) : FrameLayout(context) {
 
 
 	fun set_softpaw(value: Boolean) {
-		val saved = cat_choice(context)
 		val theme = org.example.rsreuwidget.themes.schedule_theme(context)
 		dino_color = theme.primary
-		val choice = if (saved == 0 && theme.name == "DESERT") 16 else resolved_cat_choice(saved, value)
+		val choice = resolved_cat_choice(cat_choice(context, theme), theme)
+		small_wired_pet = theme == org.example.rsreuwidget.themes.ScheduleTheme.LAIN && (choice == 24 || choice == 29)
 		softpaw_sound = value
 		softpaw = choice == 7
 		if (variant != choice) {
@@ -218,7 +219,7 @@ class CatView(context: Context) : FrameLayout(context) {
 						invalidate()
 						return
 					}
-					android.util.Log.w("Shhdule", "Tux book throw sprites missing or invalid")
+					android.util.Log.w("OpenSchedule", "Tux book throw sprites missing or invalid")
 				}
 			}
 			if (motion.reaction_age != null) return
@@ -284,7 +285,11 @@ class CatView(context: Context) : FrameLayout(context) {
 
 	private fun extra_size(): Float {
 		val cell = extra_pet?.cell ?: 32
-		val visible_height = if (extra_pet?.key == "demon_1") 44f else 36f
+		val visible_height = if (small_wired_pet) 28f else when (extra_pet?.key) {
+			"kuro", "gin" -> 29f
+			"demon_1", "signal", "ophanim", "luma", "iris" -> 44f
+			else -> 36f
+		}
 		return minOf(visible_height * density * cell / extra_idle_height, width.toFloat(), height.toFloat()).coerceAtLeast(0f)
 	}
 

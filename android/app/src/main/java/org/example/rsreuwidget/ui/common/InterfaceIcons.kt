@@ -12,21 +12,26 @@ import android.widget.ListPopupWindow
 import org.example.rsreuwidget.R
 import org.example.rsreuwidget.settings.tr
 import org.example.rsreuwidget.MainActivity
-import org.example.rsreuwidget.settings.preferences
-import org.example.rsreuwidget.themes.ScheduleTheme
 import org.example.rsreuwidget.themes.schedule_theme
 
-internal fun MainActivity.pixel_icons_enabled(): Boolean = if (palette == ScheduleTheme.RSREU)
-	preferences(this).getBoolean("rsreu_pixel_icons", false)
-else preferences(this).getBoolean("student_menu_icons", true)
+internal fun MainActivity.theme_icons_enabled() = palette.artwork != null && icon_style(this, palette) == IconStyle.THEME
 
 
 
-internal fun MainActivity.interface_icon(pixel: Int, classic: Int): Int = if (pixel_icons_enabled()) pixel else classic
+internal fun MainActivity.pixel_icons_enabled() = icon_style(this, palette) != IconStyle.CLASSIC
+
+
+
+internal fun MainActivity.interface_icon(pixel: Int, classic: Int): Int = when (icon_style(this, palette)) {
+	IconStyle.THEME -> palette.art_icon(classic)
+	IconStyle.PIXEL -> pixel
+	IconStyle.CLASSIC -> classic
+}
 
 
 
 internal fun MainActivity.action_icon_resource(resource: Int): Int {
+	if (theme_icons_enabled()) return palette.art_icon(resource)
 	if (!pixel_icons_enabled()) return resource
 	return when (resource) {
 		org.example.rsreuwidget.R.drawable.makeup_delete -> org.example.rsreuwidget.R.drawable.pixel_action_cross
@@ -43,12 +48,8 @@ internal fun MainActivity.action_icon_resource(resource: Int): Int {
 
 
 
-internal fun pixel_icons_enabled(context: Context): Boolean {
-	val theme = schedule_theme(context)
-	val prefs = preferences(context)
-	return if (theme == ScheduleTheme.RSREU) prefs.getBoolean("rsreu_pixel_icons", false)
-		else prefs.getBoolean("student_menu_icons", true)
-}
+internal fun pixel_icons_enabled(context: Context): Boolean =
+	icon_style(context, schedule_theme(context)) != IconStyle.CLASSIC
 
 
 
@@ -89,26 +90,25 @@ internal fun MainActivity.page_action_icon(kind: PageAction, label: String, acti
 
 
 
-internal fun MainActivity.page_add_action(text: String, label: String, action: () -> Unit): View =
-	if (pixel_icons_enabled() || palette.custom_icons.containsKey("add")) page_icon_button(org.example.rsreuwidget.R.drawable.pixel_action_plus, label, action, "add")
-	else command(text, action = action).apply { contentDescription = label }
-
-
-
 private fun MainActivity.page_icon_button(resource: Int, label: String, action: () -> Unit, key: String): android.widget.ImageView =
 	icon_button(resource, label, true, action).apply {
 		minimumWidth = dp(44)
 		minimumHeight = dp(44)
 		// CENTER_INSIDE keeps a wide weighted cell from magnifying the icon.
 		scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
-		// Match the 24 dp drawing area of the pixel navigation menu.
-		val icon_size = dp(if (pixel_icons_enabled()) 24 else 20)
+		val icon_size = dp(when {
+			palette.artwork != null && key == "overflow" -> 16
+			palette.artwork != null -> 20
+			pixel_icons_enabled() -> 24
+			else -> 20
+		})
 		val custom = org.example.rsreuwidget.themes.custom_theme_icon(this@page_icon_button, palette.custom_icons[key], dp(24))
 		val original = drawable
 		if (custom != null) {
 			clearColorFilter()
 			setImageDrawable(custom)
 		} else if (original != null) {
+			if (theme_icons_enabled()) clearColorFilter()
 			val bitmap = android.graphics.Bitmap.createBitmap(icon_size, icon_size, android.graphics.Bitmap.Config.ARGB_8888)
 			original.setBounds(0, 0, icon_size, icon_size)
 			original.draw(android.graphics.Canvas(bitmap))
@@ -120,7 +120,7 @@ private fun MainActivity.page_icon_button(resource: Int, label: String, action: 
 
 
 internal fun MainActivity.page_actions(primary: List<View>, more: List<Pair<String, () -> Unit>>): LinearLayout = row().apply {
-	gravity = Gravity.END or Gravity.CENTER_VERTICAL
+	gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.END or Gravity.CENTER_VERTICAL
 	for (action in primary) addView(action, LinearLayout.LayoutParams(dp(44), dp(44)))
 	if (more.isNotEmpty()) addView(overflow_action(more), LinearLayout.LayoutParams(dp(44), dp(44)))
 }
@@ -141,9 +141,10 @@ internal fun MainActivity.overflow_action(actions: List<Pair<String, () -> Unit>
 		val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, items.map { it.first }) {
 			override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
 				text(action_label(items[position].first), 14f).apply {
-					gravity = Gravity.START or Gravity.CENTER_VERTICAL
+					gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
 					minHeight = dp(44)
 					setPadding(dp(12), dp(6), dp(12), dp(6))
+					if (palette.artwork != null) background = theme_control()
 				}
 		}
 		val popup = ListPopupWindow(this)

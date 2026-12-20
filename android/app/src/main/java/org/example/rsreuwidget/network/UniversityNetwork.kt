@@ -18,7 +18,7 @@ internal fun university_connection(context: Context, url: URL): HttpsURLConnecti
 
 
 internal fun university_html(context: Context, address: String, timeout_ms: Int, size_limit: Int,
-	follow_redirects: Boolean = true, user_agent: String = "Shhdule/1.2.1 (university client)"): Document =
+	follow_redirects: Boolean = true, user_agent: String = "OpenSchedule/1.3.0 (university client)"): Document =
 	Jsoup.connect(address).userAgent(user_agent).header("Accept", "text/html,application/xhtml+xml")
 		.timeout(timeout_ms).maxBodySize(size_limit).followRedirects(follow_redirects).get()
 
@@ -55,7 +55,7 @@ private fun probe_university(context: Context, address: String): String = runCat
 		connection.connectTimeout = 5000
 		connection.readTimeout = 5000
 		connection.instanceFollowRedirects = false
-		connection.setRequestProperty("User-Agent", "Shhdule/1.2.1 (university client)")
+		connection.setRequestProperty("User-Agent", "OpenSchedule/1.3.0 (university client)")
 		connection.setRequestProperty("Accept", "text/html,application/xhtml+xml")
 		val status = connection.responseCode
 		if (status in 300..399) {

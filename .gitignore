@@ -1,11 +1,5 @@
 
 # Android project
-/android/.gradle/
-/android/.idea/
-/android/.kotlin/
-/android/local.properties
-/android/app/release/
-**/build/
 *.jks
 *.keystore
 *.apk
@@ -26,7 +20,31 @@ local.properties
 /shh-schedule-*-update/
 
 # Local development material (not part of public source release)
-/gpt/
+gpt/
+.vscode/
+.vs/
+**/.codex/
+**/.agents/
+**/.claude/
+**/captures/
+**/.externalNativeBuild/
+**/.cxx/
+*.jceks
+*.kdbx
+*.p8
+*.ppk
+*.der
+*.crt
+*.cer
+*.properties.secret
+secrets.properties
+signing.properties
+google-services.json
+*.aab.asc
+*.apksigner
+Thumbs.db
+.DS_Store
+/assets/logo.png
 /student-icons/
 /tux-refined/
 /eyes-backgrounds/
@@ -46,3 +64,20 @@ __pycache__/
 /docs/releases/1.2.0.md
 
 /scripts/publish.sh
+/dist/
+/release-*.json
+/scripts/release.py
+/release.cmd
+/AGENTS.md
+/CLAUDE.md
+*.log
+*.dm
+*.zip
+*.idsig
+*.iml
+*.bak
+*.tmp
+*.local
+*.properties.local
+/android/app/src/main/assets/assistant/
+/android/app/src/main/assets/ocr/

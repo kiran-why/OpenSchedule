@@ -14,7 +14,6 @@ import org.example.rsreuwidget.settings.cat_choice
 import org.example.rsreuwidget.settings.cats_enabled
 import org.example.rsreuwidget.settings.resolved_cat_choice
 import org.example.rsreuwidget.settings.widget_pets_enabled
-import org.example.rsreuwidget.themes.ScheduleTheme
 import org.example.rsreuwidget.themes.schedule_theme
 
 private val dino_sprite = listOf("00000011110", "00000011111", "00000011101", "00000011111", "10000011100", "11000111100", "11111111110", "01111111000", "00111111000", "00011110000", "00010100000", "00010100000")
@@ -35,8 +34,7 @@ private fun dino_sheet(color: Int): PetSheet {
 
 private fun pet_sheets(context: Context): Map<String, PetSheet> {
 	val theme = schedule_theme(context)
-	val saved = cat_choice(context)
-	val choice = if (saved == 0 && theme.name == "DESERT") 16 else resolved_cat_choice(saved, theme == ScheduleTheme.SOFTPAW)
+	val choice = resolved_cat_choice(cat_choice(context, theme), theme)
 	return when (choice) {
 		16 -> {
 			val walking = dino_sheet(theme.primary)

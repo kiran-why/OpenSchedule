@@ -20,7 +20,13 @@ internal val extra_pets = listOf(
 	ExtraPet(20, "Jotaro", "jotaro", 128),
 	ExtraPet(21, "Naruto Kyubi", "naruto_kyubi", 128),
 	ExtraPet(22, "DIO", "dio", 128),
-	ExtraPet(23, "Goku GBA", "goku_gba", 128)
+	ExtraPet(23, "Goku GBA", "goku_gba", 128),
+	ExtraPet(24, "Signal", "signal", 48, delay = 120L),
+	ExtraPet(25, "Ophanim", "ophanim", 56, delay = 135L),
+	ExtraPet(26, "Luma", "luma", 32, delay = 115L),
+	ExtraPet(29, "Iris", "iris", 32, delay = 115L),
+	ExtraPet(33, "Kuro", "kuro", 40),
+	ExtraPet(34, "Gin", "gin", 32)
 )
 
 internal val cat_names = listOf("Mochi", "Void", "Ginger", "Pixel", "Socks", "Miso", "Ash")

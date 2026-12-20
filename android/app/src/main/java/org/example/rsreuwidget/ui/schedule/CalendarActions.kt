@@ -62,7 +62,7 @@ private fun MainActivity.export_days(label: String, days: Map<LocalDate, List<Le
 		startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
 			addCategory(Intent.CATEGORY_OPENABLE)
 			type = "text/calendar"
-			putExtra(Intent.EXTRA_TITLE, "Shhdule-$label.ics")
+			putExtra(Intent.EXTRA_TITLE, "OpenSchedule-$label.ics")
 		}, export_request)
 	} catch (_: android.content.ActivityNotFoundException) {
 		export_payload = null

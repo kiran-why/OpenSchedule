@@ -38,7 +38,7 @@ internal fun <T> MainActivity.choose_search_option(label: String, options: List<
 		textSize = 14f * org.example.rsreuwidget.settings.typography_scale(this@choose_search_option, display_font)
 	}
 	val list = ListView(this).apply {
-		setBackgroundColor(palette.background)
+		setBackgroundColor(if (palette.artwork == null) palette.background else Color.TRANSPARENT)
 		divider = null
 		dividerHeight = 0
 		isVerticalFadingEdgeEnabled = false
@@ -53,7 +53,7 @@ internal fun <T> MainActivity.choose_search_option(label: String, options: List<
 		orientation = LinearLayout.VERTICAL
 		background = dropdown_window_background()
 		foreground = dropdown_window_background(android.graphics.Color.TRANSPARENT)
-		setPadding(dp(12), dp(2), dp(12), dp(8))
+		setPadding(dp(12), dp(if (palette.artwork != null) 10 else 2), dp(12), dp(8))
 		isFocusableInTouchMode = true
 		addView(heading, LinearLayout.LayoutParams(-1, dp(44)))
 		addView(search, LinearLayout.LayoutParams(-1, dp(44)))
@@ -64,8 +64,9 @@ internal fun <T> MainActivity.choose_search_option(label: String, options: List<
 		override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
 			text(action_label(name(visible[position])), 14f).apply {
 				minHeight = dp(44)
-				gravity = Gravity.CENTER_VERTICAL
+				gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.CENTER_VERTICAL
 				setPadding(dp(8), dp(4), dp(8), dp(4))
+				if (palette.artwork != null) background = theme_control()
 			}
 	}
 	list.adapter = adapter

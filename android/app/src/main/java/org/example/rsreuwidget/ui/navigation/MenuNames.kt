@@ -47,7 +47,7 @@ internal fun MainActivity.edit_menu_names() {
 		panel.addView(command(label) {
 			dialog.dismiss()
 			edit_menu_name(key, original)
-		}.apply { gravity = Gravity.START or Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(-1, -2))
+		}.apply { gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL }, LinearLayout.LayoutParams(-1, -2))
 	}
 	show_makeup_dialog(dialog, panel)
 }

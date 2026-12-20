@@ -37,7 +37,10 @@ internal class WidgetText(private val context: Context) {
 
 	fun bind(views: RemoteViews, text_id: Int, image_id: Int, value: CharSequence, size: Float, color: Int,
 		width: Int, lines: Int, centered: Boolean = false, action: android.app.PendingIntent? = null) {
-		views.setTextViewText(text_id, value)
+		val caption = if (centered && !custom && action == null) android.text.SpannableString(value).apply {
+			setSpan(android.text.style.AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER), 0, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+		} else value
+		views.setTextViewText(text_id, caption)
 		views.setTextColor(text_id, color)
 		views.setTextViewTextSize(text_id, TypedValue.COMPLEX_UNIT_SP, size * scale)
 		views.setViewVisibility(text_id, if (custom) View.GONE else View.VISIBLE)

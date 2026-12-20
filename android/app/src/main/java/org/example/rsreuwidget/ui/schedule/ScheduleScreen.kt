@@ -8,11 +8,16 @@ import org.example.rsreuwidget.schedule.class_break
 import org.example.rsreuwidget.schedule.gap_minutes
 import org.example.rsreuwidget.schedule.lesson_progress
 import org.example.rsreuwidget.schedule.lesson_interval
+import org.example.rsreuwidget.settings.lesson_centered
 import org.example.rsreuwidget.settings.finished_policy
 import java.time.Duration
-import android.widget.ProgressBar
-import android.content.res.ColorStateList
-import android.graphics.drawable.GradientDrawable
+import org.example.rsreuwidget.schedule.DatedLesson
+import org.example.rsreuwidget.schedule.history_key
+import org.example.rsreuwidget.schedule.lesson_materials
+import org.example.rsreuwidget.schedule.lesson_number
+import org.example.rsreuwidget.schedule.material_key
+import org.example.rsreuwidget.schedule.material_keys
+import org.example.rsreuwidget.schedule.summary
 import android.widget.LinearLayout
 import android.view.View
 
@@ -50,7 +55,6 @@ import org.example.rsreuwidget.settings.settings
 import org.example.rsreuwidget.settings.show_teachers
 import org.example.rsreuwidget.settings.display_subject
 import org.example.rsreuwidget.settings.tr
-import org.example.rsreuwidget.themes.ScheduleTheme
 import org.example.rsreuwidget.workers.request_refresh
 
 internal fun MainActivity.load_selected_week() {
@@ -110,11 +114,18 @@ internal fun MainActivity.render_schedule() {
 	}
 	val week = monday(selected_date)
 	val format = DateTimeFormatter.ofPattern("dd MMM", interface_locale(this))
-	val group_row = row()
-	cell(group_row, text(if (mode == null) "${tr(this, "Group", "Группа", "Groupe")} ${settings(this).group}" else target?.option?.label.orEmpty(), 15f))
-	cell(group_row, text(display_parity(this, data.parity), 12f, muted).apply { gravity = Gravity.END })
 	if (mode == null || target != null) {
-		content.addView(group_row)
+		val label = if (mode == null) "${tr(this, "Group", "Группа", "Groupe")} ${settings(this).group}" else target?.option?.label.orEmpty()
+		val parity = display_parity(this, data.parity)
+		if (palette.artwork != null) {
+			content.addView(text(label, 15f).apply { setPadding(0, dp(1), 0, dp(1)) })
+			if (parity.isNotBlank()) content.addView(text(parity, 12f, muted).apply { setPadding(0, 0, 0, dp(1)) })
+		} else {
+			val group_row = row()
+			cell(group_row, text(label, 15f))
+			cell(group_row, text(parity, 12f, muted).apply { gravity = Gravity.END })
+			content.addView(group_row)
+		}
 		section_gap(8)
 	}
 	val week_row = row()
@@ -146,7 +157,9 @@ internal fun MainActivity.render_schedule() {
 	content.addView(days)
 	section_gap(4)
 	rule()
-	val day_row = row()
+	val day_row = row().apply {
+		if (palette.artwork != null) setPadding(dp(88), 0, 0, 0)
+	}
 	val date_info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 	date_info.addView(text(selected_date.toString(), 13f, palette.primary))
 	date_info.addView(text(data.lessons?.let { class_count(it.count { lesson -> lesson.title.isNotBlank() }, interface_language(this)) } ?: tr(this, "No data", "Нет данных", "Aucune donnée"), 12f, muted))
@@ -167,8 +180,21 @@ internal fun MainActivity.render_schedule() {
 			android.widget.Toast.makeText(this, tr(this, "No browser available", "Браузер недоступен", "Aucun navigateur disponible"), android.widget.Toast.LENGTH_SHORT).show()
 		}
 	}
-	day_row.addView(page_actions(listOf(refresh_action), listOf(today_action, source_action)), LinearLayout.LayoutParams(-2, -2))
+	val more = mutableListOf<Pair<String, () -> Unit>>(today_action, source_action)
+	val changes = if (mode == null) unread_changes() else emptyList()
+	if (mode == null) more.add(history_label() to { show_history() })
+	val stored = material_keys(this)
+	if (stored.isNotEmpty()) more.add(materials_label() to { materials_archive() })
+	day_row.addView(page_actions(listOf(refresh_action), more), LinearLayout.LayoutParams(-2, -2))
 	content.addView(day_row)
+	if (changes.isNotEmpty()) {
+		val count = changes.size
+		content.addView(command(tr(this, "Changes · $count", "Изменения · $count", "Modifications · $count")) { show_history() })
+		val departed = changes.filter { it.change.before?.date == selected_date && it.change.after?.date != selected_date }
+		for (entry in departed.take(3)) {
+			content.addView(text(entry.change.summary(this), 13f, palette.accent).apply { setOnClickListener { show_history() } })
+		}
+	}
 	val lessons = data.lessons
 	val browse_key = target?.let { browse_url(it, selected_date) }
 	if (browse_key != null) {
@@ -206,6 +232,7 @@ internal fun MainActivity.render_schedule() {
 	} else {
 		val now = moscow_time()
 		val current_date = today()
+		val centered = lesson_centered(this, palette)
 		val progress = lessons.map { lesson_progress(it, selected_date, current_date, now) }
 		val policy = finished_policy(this)
 		val count = progress.count { it.finished }
@@ -223,8 +250,10 @@ internal fun MainActivity.render_schedule() {
 			content.addView(command("$finished_label  ${collapse_marker(this, finished_expanded)}") {
 				finished_expanded = !finished_expanded
 				render_schedule()
-			}.apply { gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL })
+			}.apply { if (palette.artwork == null) gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL })
 		}
+		val config = settings(this)
+		val scope = if (target == null) history_key(config) else "rsreu:$mode:${target.option.value}"
 		for ((index, lesson) in lessons.withIndex()) {
 			val info = progress[index]
 			val finished = info.finished
@@ -247,62 +276,74 @@ internal fun MainActivity.render_schedule() {
 					content.addView(text(label, 12f, muted))
 				}
 			}
+			val row = DatedLesson(selected_date, lesson)
+			val parallel = lessons.count { it.time == lesson.time && it.title == lesson.title && it.type == lesson.type } > 1
+			val key = material_key(scope, row, parallel)
+			val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+			style_card(card, current)
+			val change = if (changes.isEmpty()) null else {
+				val source = row.copy(lesson = lesson.copy(teacher_links = emptyList(), room_links = emptyList()))
+				changes.firstOrNull { it.change.after == source || it.change.before == source }?.takeIf { it.change.after == source }
+			}
+			if (change != null) {
+				val label = if (change.change.before == null) tr(this, "Added", "Добавлено", "Ajouté")
+					else change.change.summary(this).substringAfter('\n')
+				card.addView(text(label, 12f, palette.accent).apply { setOnClickListener { show_history() } })
+			}
 			val marker = if (current) action_marker(this) else if (finished) "x" else " "
-			val time = numbered_lesson_time(lesson, data.bell_times, settings(this).university)
-			content.addView(text("$marker $time", 12f, muted).apply {
+			val time = numbered_lesson_time(lesson, data.bell_times, config.university)
+			card.addView(text(if (marker.isBlank() && (centered || palette.artwork != null)) time else "$marker $time", 12f, muted).apply {
 				if (current) text = SpannableString(text).apply {
 					setSpan(ForegroundColorSpan(palette.primary), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 				}
 			})
-			content.addView(text(display_subject(this, lesson.title).ifBlank { tr(this, "Check changes", "Проверьте изменения", "Vérifiez les modifications") }, 17f, if (finished) muted else palette.primary).apply {
+			card.addView(text(display_subject(this, lesson.title).ifBlank { tr(this, "Check changes", "Проверьте изменения", "Vérifiez les modifications") }, 17f, if (finished) muted else palette.primary).apply {
+				style_heading(this, 17f)
 				if (finished) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
 			})
 			val type_label = display_type(this, lesson.type)
 			val details = listOf(type_label, lesson.rooms).filter { it.isNotBlank() }.joinToString(" / ")
-			content.addView(text(details, 13f, muted).apply {
+			card.addView(text(details, 13f, muted).apply {
 				if (type_label.isNotBlank()) {
 					text = SpannableString(details).apply {
 						setSpan(ForegroundColorSpan(lesson_type_color(lesson.type)), 0, type_label.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 					}
 				}
 			})
-			if (lesson.rooms.isNotBlank() && settings(this).university == "rsreu" && lesson.room_links.isNotEmpty()) {
-				val details_view = content.getChildAt(content.childCount - 1)
-				details_view.setOnClickListener { open_lesson_links(BrowseMode.ROOM, lesson.room_links) }
-				details_view.isFocusable = true
-			}
 			if ((mode != null || show_teachers(this)) && lesson.teachers.isNotBlank()) {
-				val names = teacher_rows(lesson.teachers)
-				for (name in names) {
-					val links = lesson.teacher_links.filter { link ->
-						name == link.label || name.startsWith("${link.label} (")
-					}
-					content.addView(text(name, 12f, muted).apply {
-						if (settings(this@render_schedule).university == "rsreu" && links.isNotEmpty()) {
-							setOnClickListener { open_lesson_links(BrowseMode.TEACHER, links) }
-							isFocusable = true
-						}
-					})
-				}
+				for (name in teacher_rows(lesson.teachers)) card.addView(text(name, 12f, muted))
 			}
-			if (mode != null && lesson.groups.isNotBlank()) content.addView(text("${tr(this, "Groups", "Группы", "Groupes")}: ${lesson.groups}", 12f, muted))
-			if (lesson.note.isNotBlank()) content.addView(note_view(lesson.note))
+			if (mode != null && lesson.groups.isNotBlank()) card.addView(text("${tr(this, "Groups", "Группы", "Groupes")}: ${lesson.groups}", 12f, muted))
+			if (lesson.note.isNotBlank()) card.addView(note_view(lesson.note))
+			if (key in stored) {
+				val materials = lesson_materials(this, key)
+				val hint = listOfNotNull(materials.note.lineSequence().first().take(80), materials.files.values.firstOrNull())
+					.filter { it.isNotBlank() }.joinToString(" · ")
+				card.addView(browse_field(hint.ifBlank { materials_label() }) { show_materials(key) })
+			}
 			if (current) {
-				content.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-					max = 100
-					this.progress = info.percent
-					progressTintList = ColorStateList.valueOf(palette.accent)
-				}, LinearLayout.LayoutParams(-1, dp(5)))
-				content.addView(text(tr(this, "${info.remaining} min left · ${info.percent}%", "Осталось ${info.remaining} мин · ${info.percent}%", "Reste ${info.remaining} min · ${info.percent}%"), 12f, muted))
+				add_lesson_progress(card, info)
 				class_break(lesson, now)?.let { pause ->
 					val minutes = pause.minutes
 					val end = pause.end
 					val label = if (pause.active) tr(this, "Break · $minutes min left · ends $end", "Перерыв · осталось $minutes мин · до $end", "Pause · reste $minutes min · fin $end")
 					else tr(this, "Break in $minutes min · 5 min · until $end", "Перерыв через $minutes мин · 5 мин · до $end", "Pause dans $minutes min · 5 min · jusqu’à $end")
-					content.addView(text(label, 12f, palette.accent))
+					card.addView(text(label, 12f, palette.accent))
 				}
 			}
-			rule()
+			val actions = View.OnLongClickListener {
+				lesson_actions(row, key, lesson_number(lesson, data.bell_times, config.university))
+				true
+			}
+			card.setOnLongClickListener(actions)
+			for (i in 0 until card.childCount) {
+				val child = card.getChildAt(i)
+				if (child is android.widget.TextView)
+					child.gravity = if (centered) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
+				if (child.isClickable) child.setOnLongClickListener(actions)
+			}
+			content.addView(card)
+			if (palette.artwork == null) rule() else section_gap(6)
 		}
 	}
 

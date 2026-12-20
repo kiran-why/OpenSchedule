@@ -44,7 +44,7 @@ internal fun custom_background(context: Context, id: String?, color: Int): Drawa
 	return CenterCropBackground(bitmap, color)
 }
 
-private class CenterCropBackground(private val bitmap: Bitmap, private val color: Int) : Drawable() {
+internal class CenterCropBackground(private val bitmap: Bitmap, private val color: Int) : Drawable() {
 	private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
 	private val target = RectF()
 	override fun draw(canvas: Canvas) {

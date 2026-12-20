@@ -2,9 +2,11 @@ package org.example.rsreuwidget.settings
 
 import android.content.Context
 import android.graphics.Typeface
+import org.example.rsreuwidget.themes.ScheduleTheme
+import org.example.rsreuwidget.themes.schedule_theme
 
 internal class FontStore(private val context: Context) {
-	val names = listOf("System Mono", "JetBrains Mono", "GNU Unifont", "Fira Code")
+	val names = listOf("System Mono", "JetBrains Mono", "GNU Unifont", "Fira Code", "System Serif")
 	private val paths = listOf(null, "fonts/jetbrains_mono.ttf", "fonts/unifont.otf", "fonts/fira_code.ttf")
 	private companion object {
 		val cache = mutableMapOf<Int, Typeface>()
@@ -12,11 +14,24 @@ internal class FontStore(private val context: Context) {
 
 
 
-	fun saved(): Int = preferences(context).getInt("interface_font", 2).coerceIn(0, names.lastIndex)
+	fun saved(theme: ScheduleTheme = schedule_theme(context)): Int {
+		val last = if (theme.artwork == null) paths.lastIndex else names.lastIndex
+		val prefs = preferences(context)
+		val default = theme.artwork?.font ?: 2
+		// Old settings persisted the previous theme default even if the selector was untouched.
+		if ((theme == ScheduleTheme.LAIN || theme == ScheduleTheme.ATHEISM) && !prefs.contains(theme.font_key)) {
+			val old_default = if (theme == ScheduleTheme.LAIN) 3 else 4
+			val previous = prefs.getInt("interface_font_${theme.name}", default)
+			return if (previous == old_default) default else previous.coerceIn(0, last)
+		}
+		return prefs.getInt(theme.font_key, default).coerceIn(0, last)
+	}
 
 
 
 	fun load(index: Int): Typeface = synchronized(cache) { cache.getOrPut(index) {
+		if (index == 4) return@getOrPut Typeface.SERIF
+
 		val path = paths[index]
 		if (path == null) Typeface.MONOSPACE else try {
 			Typeface.createFromAsset(context.assets, path)

@@ -19,7 +19,6 @@ import android.content.SharedPreferences
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
-import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -41,8 +40,6 @@ import org.example.rsreuwidget.terminal.close_terminal
 import org.example.rsreuwidget.themes.ScheduleTheme
 import org.example.rsreuwidget.themes.migrate_theme
 import org.example.rsreuwidget.themes.schedule_theme
-import org.example.rsreuwidget.ui.NavigationSwipe
-import org.example.rsreuwidget.ui.open_navigation_menu
 import org.example.rsreuwidget.ui.apply_palette
 import org.example.rsreuwidget.ui.update_shhware_web_overlay
 import org.example.rsreuwidget.ui.dp
@@ -58,7 +55,6 @@ import org.example.rsreuwidget.workers.schedule_periodic
 class MainActivity : Activity() {
 	internal var personal_image_callback: ((org.example.rsreuwidget.ui.ImportedImage) -> Unit)? = null
 	internal var personal_image_pet = false
-	private val navigation_swipe by lazy { NavigationSwipe(dp(64).toFloat(), dp(16).toFloat(), 1) }
 	internal lateinit var root: FrameLayout
 	internal lateinit var content: LinearLayout
 	internal lateinit var scroll: ScrollView
@@ -69,6 +65,7 @@ class MainActivity : Activity() {
 	internal var foreground = false
 	internal val campus by lazy { CampusState(this) }
 	internal var finished_expanded = false
+	internal var pending_lesson: String? = null
 	internal var export_payload: String? = null
 	private val shake_sensor by lazy { getSystemService(android.content.Context.SENSOR_SERVICE) as android.hardware.SensorManager }
 	private var last_shake = 0L
@@ -134,6 +131,7 @@ class MainActivity : Activity() {
 		super.onCreate(savedInstanceState)
 		window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 		restore_launcher_icon()
+		pending_lesson = savedInstanceState?.getString("pending_lesson")
 		export_payload = savedInstanceState?.getString("export_payload")
 		makeups_open = savedInstanceState?.getBoolean("makeups_open") == true
 		tasks_open = savedInstanceState?.getBoolean("tasks_open") == true || (savedInstanceState == null && intent.getBooleanExtra("open_tasks", false))
@@ -142,9 +140,11 @@ class MainActivity : Activity() {
 		campus.pending_download = savedInstanceState?.getString("campus_download")
 		campus.pending_source = savedInstanceState?.getString("campus_download_source")
 		migrate_theme(this)
-		if (preferences(this).contains("rsreu_direct_network")) preferences(this).edit().remove("rsreu_direct_network").apply()
-		interface_font = fonts.load(fonts.saved())
+		val prefs = preferences(this)
+		if (prefs.contains("rsreu_direct_network") || prefs.contains("progress_memes"))
+			prefs.edit().remove("rsreu_direct_network").remove("progress_memes").apply()
 		palette = schedule_theme(this)
+		interface_font = fonts.load(fonts.saved(palette))
 		val widget_date = intent.getStringExtra("open_schedule_date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 		selected_date = savedInstanceState?.getString("selected_date")?.let { LocalDate.parse(it) } ?: widget_date ?: today()
 		content = LinearLayout(this).apply {
@@ -211,6 +211,7 @@ class MainActivity : Activity() {
 		outState.putString("campus_page", campus.page?.name)
 		outState.putString("campus_download", campus.pending_download)
 		outState.putString("campus_download_source", campus.pending_source)
+		outState.putString("pending_lesson", pending_lesson)
 		super.onSaveInstanceState(outState)
 	}
 
@@ -259,6 +260,7 @@ class MainActivity : Activity() {
 	@Suppress("DEPRECATION")
 	override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
 		super.onActivityResult(requestCode, resultCode, data)
+		org.example.rsreuwidget.ui.finish_lesson_file(this, requestCode, resultCode, data)
 		finish_personal_image(requestCode, resultCode, data)
 		finish_export(requestCode, resultCode, data)
 		finish_icon_action(requestCode, resultCode, data)
@@ -295,21 +297,6 @@ class MainActivity : Activity() {
 			switch_browse(null)
 			scroll.post { scroll.scrollTo(0, 0) }
 		}
-	}
-
-
-
-	internal fun cancel_navigation_swipe() { navigation_swipe.cancel() }
-
-	override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-		if (navigation_swipe.matches(event) && hasWindowFocus()) {
-			val cancel = MotionEvent.obtain(event)
-			cancel.action = MotionEvent.ACTION_CANCEL
-			try { super.dispatchTouchEvent(cancel) } finally { cancel.recycle() }
-			open_navigation_menu()
-			return true
-		}
-		return super.dispatchTouchEvent(event)
 	}
 
 

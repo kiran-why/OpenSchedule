@@ -318,20 +318,5 @@ internal fun remember_saved_material(context: Context, uri: Uri, source: String 
 
 internal fun forget_saved_material(context: Context, item: SavedMaterial) {
 	store_saved_materials(context, read_saved_materials(context).filterNot { it.uri == item.uri })
-	runCatching { context.contentResolver.releasePersistableUriPermission(Uri.parse(item.uri), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-}
-
-
-
-internal fun fetch_catalog_subject(context: Context, subject: MaterialSubject, stopped: () -> Boolean): List<Material> = buildList {
-	val sources = material_sources.filter { material_category(Material("", it.url, it.name)) == subject }.take(2)
-	for (source in sources) {
-		if (stopped()) break
-		try {
-			val document = university_html(context, source.url, 6000, 3 * 1024 * 1024)
-			addAll(parse_materials(document, source))
-		} catch (error: Exception) {
-			android.util.Log.w("shh-library", "Assistant catalog source unavailable: ${error.javaClass.simpleName}")
-		}
-	}
+	org.example.rsreuwidget.schedule.release_unused_document(context, item.uri)
 }

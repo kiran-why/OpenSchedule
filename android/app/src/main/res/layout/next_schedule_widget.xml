@@ -1,7 +1,6 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
-    <ImageView android:id="@+id/widget_scene" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:visibility="gone" android:importantForAccessibility="no" />
-    <FrameLayout android:id="@+id/widget_animation_host" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" android:importantForAccessibility="no" />
-<LinearLayout android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/widget_background" android:padding="8dp">
+    <include layout="@layout/widget_backdrop" />
+<LinearLayout android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="8dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
         <FrameLayout android:id="@+id/widget_title_frame" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="2">
             <TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="monospace" android:textSize="11sp" android:textColor="#FFFFFF" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
@@ -9,14 +8,17 @@
         </FrameLayout>
         <FrameLayout android:id="@+id/widget_pet_host" android:layout_width="0dp" android:layout_height="18dp" android:layout_weight="3" android:visibility="gone" android:importantForAccessibility="no" />
         <FrameLayout android:id="@+id/widget_refresh_frame" android:layout_width="24dp" android:layout_height="24dp">
+            <ImageView android:id="@+id/widget_refresh_decoration" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:visibility="gone" android:importantForAccessibility="no" />
             <ImageView android:id="@+id/widget_refresh_image" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="4dp" android:scaleType="fitCenter" android:src="@drawable/navigation_refresh" android:tint="#FFFFFF" />
         </FrameLayout>
         <FrameLayout android:id="@+id/widget_tasks_frame" android:layout_width="24dp" android:layout_height="24dp">
+            <ImageView android:id="@+id/widget_tasks_decoration" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:visibility="gone" android:importantForAccessibility="no" />
             <ImageView android:id="@+id/widget_tasks_image" android:layout_width="24dp" android:layout_height="24dp" android:padding="4dp" android:scaleType="fitCenter" android:src="@drawable/navigation_tasks" android:tint="#FFFFFF" />
             <ImageView android:id="@+id/widget_tasks_badge" android:layout_width="5dp" android:layout_height="5dp" android:layout_gravity="top|end" android:layout_marginTop="4dp" android:layout_marginEnd="5dp" android:src="@drawable/widget_task_badge" android:visibility="gone" android:importantForAccessibility="no" />
         </FrameLayout>
     </LinearLayout>
     <FrameLayout android:id="@+id/widget_current_card" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="3dp">
+        <ImageView android:id="@+id/widget_current_art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:visibility="gone" android:importantForAccessibility="no" />
         <LinearLayout android:id="@+id/widget_current_content" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="top" android:padding="5dp">
             <FrameLayout android:id="@+id/widget_current_label_frame" android:layout_width="match_parent" android:layout_height="wrap_content">
                 <TextView android:id="@+id/widget_current_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="monospace" android:textSize="10sp" android:textColor="#FFFFFF" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
@@ -37,6 +39,7 @@
         </FrameLayout>
     </FrameLayout>
     <FrameLayout android:id="@+id/widget_next_card" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="3dp">
+        <ImageView android:id="@+id/widget_next_art" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:visibility="gone" android:importantForAccessibility="no" />
         <LinearLayout android:id="@+id/widget_next_content" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="top" android:padding="5dp">
             <FrameLayout android:id="@+id/widget_next_label_frame" android:layout_width="match_parent" android:layout_height="wrap_content">
                 <TextView android:id="@+id/widget_next_label" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="monospace" android:textSize="10sp" android:textColor="#A0A0A0" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" />
@@ -57,4 +60,6 @@
     </FrameLayout>
 </LinearLayout>
 
+    <ImageView android:id="@+id/widget_outer_frame" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:visibility="gone" android:importantForAccessibility="no" />
 </FrameLayout>

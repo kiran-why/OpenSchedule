@@ -24,7 +24,6 @@ import org.example.rsreuwidget.settings.tr
 import org.example.rsreuwidget.workers.configure_reminders
 import org.example.rsreuwidget.workers.request_reminder_check
 import org.example.rsreuwidget.widgets.render_widgets
-import java.time.LocalDate
 import java.util.UUID
 
 
@@ -43,12 +42,12 @@ private fun MainActivity.update_tasks(tasks: List<PersonalTask>): Boolean {
 
 
 
-private fun MainActivity.edit_task(tasks: List<PersonalTask>, task: PersonalTask?) {
+internal fun MainActivity.edit_task(tasks: List<PersonalTask>, task: PersonalTask?, draft: PersonalTask? = null) {
 	val (dialog, panel) = makeup_dialog(tr(this, "Task", "Задача", "Tâche"))
 	val subjects = (cached_makeup_lessons(this, include_browse = false).map { it.title } + next_class_deadlines(this).map { it.title })
 		.filter { it.isNotBlank() }.distinctBy { task_subject_key(it) }.sorted()
 	val subject_labels = subjects.associateWith { display_subject(this, it) }
-	val title = add_makeup_input(panel, tr(this, "Title", "Название", "Titre"), task?.title.orEmpty(), emptyList()).apply {
+	val title = add_makeup_input(panel, tr(this, "Title", "Название", "Titre"), (task ?: draft)?.title.orEmpty(), emptyList()).apply {
 		setSingleLine(false)
 		inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
 		imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_NONE
@@ -57,7 +56,7 @@ private fun MainActivity.edit_task(tasks: List<PersonalTask>, task: PersonalTask
 	}
 	val suggestions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 	panel.addView(suggestions)
-	var chosen_subject: String? = subjects.firstOrNull { task_subject_key(display_subject(this, it)) == task_subject_key(task?.due_lesson.orEmpty().substringBefore(" / ")) }
+	var chosen_subject: String? = subjects.firstOrNull { task_subject_key(display_subject(this, it)) == task_subject_key((task ?: draft)?.due_lesson.orEmpty().substringBefore(" / ")) }
 	fun matches(query: String): List<String> {
 		val raw = matching_task_subjects(query, subjects)
 		val translated = matching_task_subjects(query, subject_labels.values.toList())
@@ -110,9 +109,9 @@ private fun MainActivity.edit_task(tasks: List<PersonalTask>, task: PersonalTask
 		setHorizontallyScrolling(false)
 		maxLines = 8
 	}
-	var date = task?.date ?: today().plusDays(1)
-	var due_time = task?.due_time.orEmpty()
-	var due_lesson = task?.due_lesson.orEmpty()
+	var date = (task ?: draft)?.date ?: today().plusDays(1)
+	var due_time = (task ?: draft)?.due_time.orEmpty()
+	var due_lesson = (task ?: draft)?.due_lesson.orEmpty()
 	fun deadline_label() = listOf(date.toString(), due_time, due_lesson).filter { it.isNotBlank() }.joinToString(" · ")
 	panel.addView(settings_label(tr(this, "Due date", "Срок", "Date limite")))
 	lateinit var date_field: android.widget.TextView

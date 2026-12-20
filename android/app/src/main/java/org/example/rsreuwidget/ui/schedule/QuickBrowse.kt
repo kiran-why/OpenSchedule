@@ -1,7 +1,6 @@
 package org.example.rsreuwidget.ui
 
 import android.content.Context
-import android.widget.Toast
 import org.example.rsreuwidget.MainActivity
 import org.example.rsreuwidget.schedule.ScheduleLink
 import org.example.rsreuwidget.schedule.sources.rsreu.BrowseMode

@@ -1,16 +1,11 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 *.png binary
+*.jpg binary
 *.webp binary
 *.mp3 binary
+*.otf binary
 *.ttf binary
 *.jar binary
-
-/fetch-fonts.ps1 linguist-detectable=false
-
-*.ps1 linguist-detectable=false
-
-# Wrapper and auxiliary scripts
 /android/gradlew text eol=lf
-/android/gradlew.bat text eol=crlf
 *.ps1 linguist-detectable=false

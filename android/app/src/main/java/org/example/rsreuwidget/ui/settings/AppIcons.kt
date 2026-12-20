@@ -26,8 +26,9 @@ import java.net.URL
 private const val icon_import_request = 220
 private const val icon_export_request = 221
 private const val rsreu_icon_url = "https://rasp.rsreu.ru/img/favicon.png"
-private val launcher_aliases = listOf("Default", "Softpaw", "Terminal")
-private val launcher_resources = listOf(R.mipmap.shhdule_original, R.mipmap.shhdule_softpaw, R.mipmap.shhdule_terminal)
+private val launcher_aliases = listOf("Default", "Softpaw", "Terminal", "Lain", "Atheism", "Rsreu", "Noctiflora", "Higan")
+private val launcher_resources = listOf(R.mipmap.shhdule_original, R.mipmap.shhdule_softpaw, R.mipmap.shhdule_terminal,
+	R.mipmap.shhdule_lain, R.mipmap.shhdule_atheism, R.mipmap.shhdule_rsreu, R.mipmap.shhdule_noctiflora, R.mipmap.shhdule_higan)
 
 private fun custom_icon(context: Context) = File(context.filesDir, "custom-launcher-icon.png")
 
@@ -57,11 +58,41 @@ private fun decode_icon(input: InputStream): Bitmap {
 
 
 
+// Scale2x preserves the solid fields and slanted edges of a small site icon.
+private fun sharp_site_icon(source: Bitmap): Bitmap {
+	if (source.width != source.height || source.width !in 8..64) return source
+	var size = source.width
+	var pixels = IntArray(size * size)
+	source.getPixels(pixels, 0, size, 0, 0, size, size)
+	while (size < 192) {
+		val next = IntArray(4 * size * size)
+		for (y in 0 until size) for (x in 0 until size) {
+			val center = y * size + x
+			val value = pixels[center]
+			val left = if (x > 0) pixels[center - 1] else value
+			val right = if (x + 1 < size) pixels[center + 1] else value
+			val up = if (y > 0) pixels[center - size] else value
+			val down = if (y + 1 < size) pixels[center + size] else value
+			val edge = left != right && up != down
+			val index = y * 4 * size + 2 * x
+			next[index] = if (edge && left == up) left else value
+			next[index + 1] = if (edge && right == up) right else value
+			next[index + size * 2] = if (edge && left == down) left else value
+			next[index + size * 2 + 1] = if (edge && right == down) right else value
+		}
+		size *= 2
+		pixels = next
+	}
+	return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
+}
+
+
+
 private fun MainActivity.pin_icon(id: String, icon: Icon) {
 	val manager = getSystemService(ShortcutManager::class.java)
 	val success = runCatching {
 		if (manager == null || !manager.isRequestPinShortcutSupported) false else {
-			val shortcut = ShortcutInfo.Builder(this, "shhdule-icon-$id").setShortLabel("Shhdule")
+			val shortcut = ShortcutInfo.Builder(this, "shhdule-icon-$id").setShortLabel("OpenSchedule")
 				.setIcon(icon).setIntent(Intent(Intent.ACTION_VIEW, null, this, MainActivity::class.java)).build()
 			if (manager.pinnedShortcuts.any { it.id == shortcut.id }) manager.updateShortcuts(listOf(shortcut))
 			else manager.requestPinShortcut(shortcut, null)
@@ -122,13 +153,13 @@ internal fun MainActivity.restore_launcher_icon() {
 		?: launcher_aliases[active_launcher_icon()]
 	runCatching { apply_launcher_icon(name) }.onSuccess {
 		if (!prefs.contains("launcher_alias")) prefs.edit().putString("launcher_alias", name).apply()
-	}.onFailure { android.util.Log.w("Shhdule", "Could not restore launcher alias", it) }
+	}.onFailure { android.util.Log.w("OpenSchedule", "Could not restore launcher alias", it) }
 }
 
 
 
 private fun MainActivity.launcher_icon_labels(): List<String> = listOf(
-	tr(this, "Original", "Оригинал", "Original"), "Softpaw", "Terminal"
+	tr(this, "Original", "Оригинал", "Original"), "Softpaw", "Terminal", "Lain", "Atheism", tr(this, "RSREU", "РГРТУ", "RSREU"), "Noctiflora", "Kyouran"
 )
 
 
@@ -201,7 +232,7 @@ internal fun MainActivity.choose_app_icon(on_changed: () -> Unit = {}) {
 	for ((choice, label) in choices.withIndex()) {
 		val active = choice == selected
 		val entry = row()
-		if (choice < resources.size || choice == 5 && saved_preview != null) {
+		if (choice < resources.size || choice == resources.size + 2 && saved_preview != null) {
 			entry.addView(ImageView(this).apply {
 				if (choice < resources.size) setImageResource(resources[choice]) else setImageBitmap(saved_preview)
 				scaleType = ImageView.ScaleType.FIT_CENTER
@@ -210,11 +241,10 @@ internal fun MainActivity.choose_app_icon(on_changed: () -> Unit = {}) {
 		}
 		val button = command(label, active = active) {
 			dialog.dismiss()
-			when (choice) {
-			in launcher_aliases.indices -> {
+			if (choice in launcher_aliases.indices) {
 				if (select_launcher_icon(launcher_aliases[choice])) on_changed()
-			}
-			3 -> {
+			} else when (choice - resources.size) {
+			0 -> {
 				Toast.makeText(this,"Loading RSREU icon…",Toast.LENGTH_SHORT).show()
 				Thread {
 					val result = runCatching {
@@ -222,20 +252,20 @@ internal fun MainActivity.choose_app_icon(on_changed: () -> Unit = {}) {
 						try {
 							connection.connectTimeout = 5000; connection.readTimeout = 5000; connection.instanceFollowRedirects = false
 							require(connection.responseCode == 200)
-							decode_icon(connection.inputStream)
+							sharp_site_icon(decode_icon(connection.inputStream))
 						} finally { connection.disconnect() }
 					}
 					runOnUiThread { if (!isDestroyed && !isFinishing) result.onSuccess { confirm_icon_preview(it, "rsreu") }
 						.onFailure { Toast.makeText(this,"RSREU icon unavailable",Toast.LENGTH_SHORT).show() } }
 				}.start()
 			}
-			4 -> runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), icon_import_request) }
-			5 -> custom_icon(this).takeIf { it.isFile }?.let { file -> BitmapFactory.decodeFile(file.path)?.let { confirm_icon_preview(it, "custom") } }
+			1 -> runCatching { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), icon_import_request) }
+			2 -> custom_icon(this).takeIf { it.isFile }?.let { file -> BitmapFactory.decodeFile(file.path)?.let { confirm_icon_preview(it, "custom") } }
 				?: Toast.makeText(this,"Choose an image first",Toast.LENGTH_SHORT).show()
-			6 -> if (custom_icon(this).isFile) runCatching {
+			3 -> if (custom_icon(this).isFile) runCatching {
 				startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).setType("image/png").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"shhdule-icon.png"), icon_export_request)
 			} else Toast.makeText(this,"Choose an image first",Toast.LENGTH_SHORT).show()
-			7 -> {
+			4 -> {
 				val (picker, options) = makeup_dialog(tr(this, "Shortcut icon", "Значок ярлыка", "Icône du raccourci"))
 				for ((index, name) in launcher_icon_labels().withIndex()) options.addView(command(name) {
 					picker.dismiss()
@@ -246,7 +276,7 @@ internal fun MainActivity.choose_app_icon(on_changed: () -> Unit = {}) {
 			else -> Unit
 		}
 		}
-		button.gravity = Gravity.CENTER_VERTICAL
+		button.gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.CENTER_VERTICAL
 		button.setTextColor(if (active) palette.primary else muted)
 		if (active) button.setTypeface(display_font, android.graphics.Typeface.BOLD)
 		entry.addView(button, LinearLayout.LayoutParams(0, -2, 1f))
@@ -279,7 +309,7 @@ internal fun MainActivity.finish_icon_action(request: Int, result: Int, data: In
 		val success = runCatching { contentResolver.openOutputStream(uri)?.use { out -> custom_icon(this).inputStream().use { it.copyTo(out) } } ?: error("No output") }.isSuccess
 		if (success) {
 			val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-			send.clipData = android.content.ClipData.newRawUri("Shhdule icon", uri)
+			send.clipData = android.content.ClipData.newRawUri("OpenSchedule icon", uri)
 			runCatching { startActivity(Intent.createChooser(send, null)) }
 		} else Toast.makeText(this,"Export failed",Toast.LENGTH_SHORT).show()
 	}

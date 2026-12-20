@@ -46,8 +46,8 @@ internal fun MainActivity.update_settings_status() {
 
 
 private fun android.widget.TextView.align_settings_action() = apply {
-	gravity = Gravity.START or Gravity.CENTER_VERTICAL
-	setPadding(0, paddingTop, paddingRight, paddingBottom)
+	gravity = if (background != null) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL
+	setPadding(if (background == null) 0 else paddingLeft, paddingTop, paddingRight, paddingBottom)
 }
 
 
@@ -61,9 +61,14 @@ private fun MainActivity.settings_section(label: String, nested: Boolean = false
 		text = action_label("$label  ${collapse_marker(this@settings_section, false)}")
 		textSize = 16f * typography_scale(this@settings_section, display_font)
 		typeface = display_font
+		if (palette.artwork != null) {
+			style_heading(this, 16f)
+			background = theme_control()
+			setPadding(dp(10), dp(6), dp(10), dp(6))
+		}
 		setTextColor(palette.primary)
 		minHeight = dp(44)
-		gravity = Gravity.CENTER_VERTICAL
+		gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.CENTER_VERTICAL
 		isFocusable = true
 	})
 }
@@ -85,7 +90,7 @@ private fun MainActivity.collapse_settings_sections(): Map<String, Pair<Settings
 			val panel = LinearLayout(this).apply {
 				orientation = LinearLayout.VERTICAL
 				visibility = View.GONE
-				setPadding(dp(8), 0, 0, dp(8))
+				setPadding(dp(8), 0, if (palette.artwork == null) 0 else dp(8), dp(8))
 			}
 			parent.addView(panel, LinearLayout.LayoutParams(-1, -2))
 			if (!child.nested) { top_group = panel; top_label = child.label }
@@ -94,6 +99,7 @@ private fun MainActivity.collapse_settings_sections(): Map<String, Pair<Settings
 			child.setOnClickListener {
 				val expanded = panel.visibility != View.VISIBLE
 				panel.visibility = if (expanded) View.VISIBLE else View.GONE
+				if (palette.artwork != null) child.isSelected = expanded
 				child.text = action_label("${child.label}  ${collapse_marker(this, expanded)}")
 			}
 		} else {
@@ -123,7 +129,7 @@ private fun MainActivity.university_input_style(field: EditText) = with(field) {
 	background = null
 	setPadding(dp(2), dp(4), dp(2), dp(4))
 	setHighlightColor(selection_background())
-	terminal_input_style(palette.primary)
+	style_input(field)
 }
 
 
@@ -134,10 +140,10 @@ private fun MainActivity.faculty_input(initial: String): AutoCompleteTextView {
 		override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
 			text(getItem(position).orEmpty(), 13f).apply {
 				minHeight = dp(44)
-				gravity = Gravity.CENTER_VERTICAL
+				gravity = if (palette.artwork != null) Gravity.CENTER else Gravity.CENTER_VERTICAL
 				includeFontPadding = false
 				setPadding(dp(8), dp(4), dp(8), dp(4))
-				setBackgroundColor(android.graphics.Color.TRANSPARENT)
+				background = theme_control()
 			}
 	}
 	return AutoCompleteTextView(this).apply {
@@ -158,7 +164,7 @@ internal fun MainActivity.render_settings(open_sections: Set<String> = emptySet(
 	settings_open = true
 	header()
 	val config = settings(this)
-	var selected_font = fonts.saved()
+	var selected_font = fonts.saved(palette)
 	var selected_theme = preferences(this).getString("interface_theme", palette.name) ?: palette.name
 	var selected_language = listOf("en", "ru", "fr").indexOf(interface_language(this)).coerceAtLeast(0)
 	var selected_university = when (config.university) { "sheets" -> 1; "custom" -> 2; else -> 0 }
@@ -219,12 +225,21 @@ internal fun MainActivity.render_settings(open_sections: Set<String> = emptySet(
 	settings_section(tr(this, "Interface", "Интерфейс", "Interface"))
 	settings_section(tr(this, "Theme and appearance", "Тема и оформление", "Thème et apparence"), nested = true)
 	if (theme_choices(this).none { it.first == selected_theme }) selected_theme = ScheduleTheme.SHHWARE.name
-	val theme_picker = theme_dropdown(selected_theme) {
-		selected_theme = it
-		extra.sync_background_setting()
+	val theme_picker = theme_dropdown(selected_theme) { id, theme ->
+		selected_theme = id
+		extra.sync_background_setting(theme)
 		changed()
 	}
 	content.addView(theme_picker, LinearLayout.LayoutParams(-1, dp(44)))
+	var appearance_changed = false
+	if (palette.noctiflora) {
+		content.addView(choice_row(listOf(tr(this, "Dark", "Тёмная", "Sombre"), tr(this, "Light", "Светлая", "Claire")),
+			if (palette.light_system_bars) 1 else 0) { index ->
+			preferences(this).edit().putBoolean("noctiflora_light", index == 1).apply()
+			appearance_changed = true
+			changed()
+		})
+	}
 	val daily_theme = CheckBox(this).apply {
 		text = tr(this@render_settings, "New theme every day", "Новая тема каждый день", "Un thème par jour")
 		setTextColor(palette.primary)
@@ -237,17 +252,28 @@ internal fun MainActivity.render_settings(open_sections: Set<String> = emptySet(
 	content.addView(app_icon_picker(), LinearLayout.LayoutParams(-1, dp(52)))
 	content.addView(daily_theme)
 	content.addView(settings_label(tr(this, "Interface icons", "Иконки интерфейса", "Icônes de l’interface")))
-	val icon_theme_is_rsreu = selected_theme == org.example.rsreuwidget.themes.ScheduleTheme.RSREU.name
-	val icon_style_key = if (icon_theme_is_rsreu) "rsreu_pixel_icons" else "student_menu_icons"
-	val icon_style_default = !icon_theme_is_rsreu
-	content.addView(dropdown(listOf(
-		tr(this, "Pixel", "Пиксельные", "Pixel"),
-		tr(this, "Classic", "Стандартные", "Classiques")
-	), if (preferences(this).getBoolean(icon_style_key, icon_style_default)) 0 else 1) { index ->
-		preferences(this).edit().putBoolean(icon_style_key, index == 0).apply()
+	val icon_options = mutableListOf(tr(this, "Pixel", "Пиксельные", "Pixel"),
+		tr(this, "Classic", "Стандартные", "Classiques"))
+	if (palette.artwork != null) icon_options.add(tr(this, "Theme icons", "Иконки темы", "Icônes du thème") + " · " + palette.label)
+
+	content.addView(dropdown(icon_options, icon_style(this, palette).ordinal) { index ->
+		val prefs = preferences(this).edit()
+		if (palette.artwork == null)
+			prefs.putBoolean(palette.icon_key, index == 0)
+		else when (IconStyle.entries[index]) {
+			IconStyle.PIXEL -> prefs.putString(palette.icon_key, "pixel")
+			IconStyle.CLASSIC -> prefs.putString(palette.icon_key, "classic")
+			IconStyle.THEME -> prefs.remove(palette.icon_key)
+		}
+
+		prefs.apply()
 		render_widgets(this)
 	}, LinearLayout.LayoutParams(-1, dp(44)))
 	extra.render_theme_options()
+	extra.render_card_options {
+		appearance_changed = true
+		changed()
+	}
 	content.addView(command(tr(this, "Reset to defaults", "Сбросить оформление", "Rétablir les réglages d’apparence")) {
 		val (dialog, panel) = makeup_dialog(tr(this, "Reset appearance?", "Сбросить оформление?", "Réinitialiser l’apparence ?"))
 		panel.addView(text(tr(this, "Restore Shhware, pixel font and icons, and default appearance. Your account, group and files are kept.", "Вернуть Shhware, пиксельный шрифт, иконки и стандартное оформление. Аккаунт, группа и файлы сохранятся.", "Rétablir Shhware, la police et les icônes pixel. Le compte, le groupe et les fichiers sont conservés."), 13f))
@@ -261,7 +287,15 @@ internal fun MainActivity.render_settings(open_sections: Set<String> = emptySet(
 				.putInt("interface_font", 2).putInt("text_scale", 100)
 				.putBoolean("daily_theme", false).putBoolean("student_menu_icons", true)
 				.putBoolean("background_enabled", true).putBoolean("show_logo", true)
+				.apply {
+					remove("interface_font_LAIN").remove("interface_font_ATHEISM").remove("noctiflora_light")
+					for (theme in ScheduleTheme.values().filter { it.artwork != null })
+						remove(theme.background_key).remove(theme.font_key).remove(theme.pet_key).remove(theme.icon_key)
+							.remove("cards_${theme.name}").remove("frame_${theme.name}").remove("scene_${theme.name}").remove("previous_icons_${theme.name}")
+				}
 				.putBoolean("shhware_web_enabled", true).putBoolean("shhware_eyes_enabled", false)
+				.remove(control_style_key).remove("button_opacity").remove("lesson_centered").remove("widget_outer_frame")
+				.remove("original_lines_HIGAN").remove("scene_index_HIGAN")
 				.putBoolean("cats_enabled", true).putInt("cat_choice", 0)
 				.putBoolean("sounds_enabled", true).apply()
 			interface_font = fonts.load(2)
@@ -279,7 +313,8 @@ internal fun MainActivity.render_settings(open_sections: Set<String> = emptySet(
 	val preview = text(tr(this, "Example: Read the source, Luke.", "Пример: Читай исходники, Люк.", "Exemple : Lis le code source, Luke."), 14f, muted).apply {
 		typeface = if (palette.system_font) display_font else fonts.load(selected_font)
 	}
-	content.addView(dropdown(fonts.names, selected_font, true) {
+	val font_names = if (palette.artwork == null) fonts.names.dropLast(1) else fonts.names
+	content.addView(dropdown(font_names, selected_font, true) {
 		selected_font = it
 		preview.typeface = if (palette.system_font) display_font else fonts.load(selected_font)
 		changed()
@@ -332,6 +367,11 @@ internal fun MainActivity.render_settings(open_sections: Set<String> = emptySet(
 	extra.render_updates()
 	content.addView(command(tr(this, "Check for updates", "Проверить обновления", "Rechercher des mises à jour")) { check_for_updates(true) }.align_settings_action())
 
+	settings_section(tr(this, "Beta", "Бета", "Bêta"))
+	beta_controls {
+		appearance_changed = true
+		changed()
+	}
 	settings_section(tr(this, "System", "Система", "Système"))
 	content.addView(command(tr(this, "Diagnostics", "Диагностика", "Diagnostic")) { show_diagnostics() }.align_settings_action())
 	content.addView(command(tr(this, "Cache management", "Управление кешем", "Gestion du cache")) { manage_cache() }.align_settings_action())
@@ -341,7 +381,7 @@ internal fun MainActivity.render_settings(open_sections: Set<String> = emptySet(
 		if (!settings_open) return
 		val old_config = settings(this)
 		val old_language = interface_language(this)
-		val old_font = fonts.saved()
+		val old_font = fonts.saved(palette)
 		val old_size = text_scale(this)
 		val old_palette = palette
 		val old_logo = preferences(this).getBoolean("show_logo", true)
@@ -350,7 +390,7 @@ internal fun MainActivity.render_settings(open_sections: Set<String> = emptySet(
 		val source_url = source_input.text.toString().trim()
 		val valid_url = selected_university != 2 || runCatching { org.example.rsreuwidget.schedule.sources.custom.custom_url(source_url, name, monday(today())) }.isSuccess
 		val new_config = if (name.isNotBlank() && faculty_id != null && valid_url) Settings(name, faculty_id, when (selected_university) { 1 -> "sheets"; 2 -> "custom"; else -> "rsreu" }, source_url) else old_config
-		val menu_preferences = preferences(this).edit().putInt("interface_font", selected_font)
+		val menu_preferences = preferences(this).edit().putInt(old_palette.font_key, selected_font)
 			.putString("interface_theme", selected_theme).putBoolean("daily_theme", daily_theme.isChecked)
 		for ((page, toggle) in menu_options) menu_preferences.putBoolean("menu_${page.name.lowercase(java.util.Locale.ROOT)}", toggle.isChecked)
 		for ((key, toggle) in extra_menu_options) menu_preferences.putBoolean("menu_$key", toggle.isChecked)
@@ -359,7 +399,6 @@ internal fun MainActivity.render_settings(open_sections: Set<String> = emptySet(
 		faculty.setDropDownBackgroundDrawable(dropdown_window_background())
 		val language = listOf("en", "ru", "fr")[selected_language]
 		save_settings(this, new_config, teachers.isChecked, language)
-		interface_font = fonts.load(selected_font)
 		apply_palette()
 		if (new_config != old_config) {
 			selected_date = today()
@@ -370,7 +409,7 @@ internal fun MainActivity.render_settings(open_sections: Set<String> = emptySet(
 		configure_reminders(this)
 		if (repaint && extra.notifications_requested() && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
 			requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 200)
-		if (repaint && (old_logo != preferences(this).getBoolean("show_logo", true) || old_palette != palette || old_language != language || old_font != selected_font || old_size != text_scale(this))) {
+		if (repaint && (appearance_changed || old_logo != preferences(this).getBoolean("show_logo", true) || old_palette != palette || old_language != language || old_font != selected_font || old_size != text_scale(this))) {
 			val opened = sections.filterValues { it.second.visibility == View.VISIBLE }.keys
 			val y = scroll.scrollY
 			render_settings(opened)
@@ -391,5 +430,5 @@ internal fun MainActivity.render_settings(open_sections: Set<String> = emptySet(
 	for (field in listOf(group, faculty, source_input)) field.addTextChangedListener(watcher)
 	rule()
 	content.addView(text(tr(this, "Settings are saved automatically. Only valid schedule details are applied.", "Настройки сохраняются автоматически. Для расписания применяются только корректные данные.", "Enregistrement automatique. Seules les données valides sont appliquées."), 12f, muted))
-	content.addView(text("Shhdule / v${packageManager.getPackageInfo(packageName, 0).versionName}", 12f, muted))
+	content.addView(text("OpenSchedule / v${packageManager.getPackageInfo(packageName, 0).versionName}", 12f, muted))
 }
